@@ -101,9 +101,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 carregarContasNosSelects();
                 listarTransferencias();
             } else {
-                const err = await response.json().catch(() => ({}));
-                exibirAlerta(`Erro do servidor (Status ${response.status}): ${err.message || 'Falha na operação.'}`, 'danger');
+                const msg = await extrairMensagemErro(response, 'Falha na operação.');
+                exibirAlerta(`🔒 ${msg}`, 'danger');
             }
+
         } catch (error) {
             console.error('Erro na transferência:', error);
             exibirAlerta('Erro de conexão com o backend.', 'danger');
@@ -206,9 +207,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 carregarContasNosSelects();
                 listarTransferencias();
             } else {
-                const err = await response.json().catch(() => ({}));
-                exibirAlerta(`Erro ao excluir (Status ${response.status}): ${err.message || 'Não foi possível excluir.'}`, 'danger');
+                const msg = await extrairMensagemErro(response, 'Não foi possível excluir a transferência.');
+                exibirAlerta(`🔒 ${msg}`, 'danger');
             }
+
         } catch (error) {
             console.error('Erro ao excluir transferência:', error);
             exibirAlerta('Erro de conexão ao tentar excluir.', 'danger');
@@ -227,4 +229,16 @@ document.addEventListener('DOMContentLoaded', () => {
         localStorage.removeItem('token_financas');
         window.location.href = 'index.html';
     });
+
+    async function extrairMensagemErro(response, padrao) {
+        const texto = await response.text().catch(() => '');
+        if (!texto) return padrao;
+        try {
+            const json = JSON.parse(texto);
+            return json.mensagem || json.message || json.erro || json.error || padrao;
+        } catch (e) {
+            return texto;
+        }
+    }
+
 });

@@ -39,7 +39,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return categoria.categoriaPai || categoria.pai || categoria.categoriaPrincipal || null;
     }
 
-        // 2. CARREGA APENAS AS CATEGORIAS ANALÍTICAS DE CUSTO EM ORDEM ALFABÉTICA (A-Z)
+    // 2. CARREGA APENAS AS CATEGORIAS ANALÍTICAS DE CUSTO EM ORDEM ALFABÉTICA (A-Z)
     async function carregarDropdownCategoriasReais() {
         const selectForm = document.getElementById('selectCategoria');
         const selectFiltro = document.getElementById('filtroCategoria');
@@ -184,9 +184,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 carregarDropdownContas();
                 listarLancamentosPagar();
             } else {
-                const err = await response.json().catch(() => ({}));
-                alert(`Erro ao baixar (HTTP ${response.status}): ${err.message || 'Falha no servidor.'}`);
+                const msg = await extrairMensagemErro(response, 'Falha no servidor.');
+                alert(`⚠️ ${msg}`);
             }
+
         } catch (e) { console.error(e); }
     });
 
@@ -339,9 +340,11 @@ document.addEventListener('DOMContentLoaded', () => {
                         carregarDropdownContas();
                         listarLancamentosPagar();
                     } else {
-                        const err = await response.json().catch(() => ({}));
-                        exibirAlerta(`Erro no estorno (HTTP ${response.status}): ${err.message || err.error || 'Verifique o servidor.'}`, 'danger');
+                        const msg = await extrairMensagemErro(response, 'Não foi possível estornar este título.');
+                        exibirAlerta(`🔒 ${msg}`, 'danger');
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
                     }
+
                 } catch (e) {
                     console.error(e);
                     exibirAlerta('Erro de rede ao tentar estornar.', 'danger');
@@ -409,4 +412,16 @@ document.addEventListener('DOMContentLoaded', () => {
         alerta.className = `alert alert-${tipo} small`;
         alerta.classList.remove('d-none');
     }
+
+    async function extrairMensagemErro(response, padrao) {
+        const texto = await response.text().catch(() => '');
+        if (!texto) return padrao;
+        try {
+            const json = JSON.parse(texto);
+            return json.mensagem || json.message || json.erro || json.error || padrao;
+        } catch (e) {
+            return texto;
+        }
+    }
+
 });
