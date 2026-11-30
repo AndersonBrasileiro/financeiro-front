@@ -6,8 +6,14 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
     }
 
+    // Estado da ordenação ('DESC' = mais recentes primeiro | 'ASC' = mais antigas primeiro)
+    let ordemData = 'DESC';
+
     // Preenche o período padrão com os últimos 30 dias logo ao entrar na tela
     definirPeriodoUltimos30Dias();
+
+    // Configura o cabeçalho clicável da coluna Data na tabela
+    configurarOrdenacaoColunaData();
 
     // Inicializa a tela buscando os dados da Render
     carregarFiltroContas();
@@ -26,6 +32,31 @@ document.addEventListener('DOMContentLoaded', () => {
         definirPeriodoUltimos30Dias();
         listarMovimentacoes();
     });
+
+    // Transforma a primeira coluna (Data) do cabeçalho da tabela em um seletor de ordenação
+    function configurarOrdenacaoColunaData() {
+        const tabela = document.getElementById('tabelaExtrato')?.closest('table');
+        const thData = tabela?.querySelector('thead th');
+        if (!thData) return;
+
+        thData.style.cursor = 'pointer';
+        thData.style.userSelect = 'none';
+        thData.title = 'Clique para alternar entre ordem crescente e decrescente';
+
+        const atualizarTextoCabecalho = () => {
+            const seta = ordemData === 'DESC' ? '↓' : '↑';
+            const legenda = ordemData === 'DESC' ? 'Mais recentes primeiro' : 'Mais antigas primeiro';
+            thData.innerHTML = `Data <span class="badge bg-secondary ms-1" title="${legenda}">${seta}</span>`;
+        };
+
+        atualizarTextoCabecalho();
+
+        thData.addEventListener('click', () => {
+            ordemData = ordemData === 'DESC' ? 'ASC' : 'DESC';
+            atualizarTextoCabecalho();
+            listarMovimentacoes();
+        });
+    }
 
     // Helper para preencher Data Início (hoje - 30 dias) e Data Fim (hoje) no fuso local
     function definirPeriodoUltimos30Dias() {
@@ -59,15 +90,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     select.innerHTML += `<option value="${c.id}">${c.nome}</option>`;
                 });
 
-                // Se o usuário possuir apenas 1 conta, já seleciona e carrega o extrato automaticamente
                 if (contas.length === 1) {
-                    select.value = contas[0].id;
+                    select.value = contas.at(0).id;
                     listarMovimentacoes();
                 }
             }
         } catch (e) { console.error('Erro ao carregar filtro de contas', e); }
     }
-
     // Helper para extrair YYYY-MM-DD com segurança (suporta Array ou String ISO)
     function extrairDataISO(dataBruta) {
         if (!dataBruta) return '';
@@ -75,7 +104,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const [ano, mes, dia] = dataBruta;
             return `${ano}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
         }
-        return dataBruta.toString().split('T')[0];
+        return dataBruta.toString().split('T').at(0);
     }
 
     // 2. BUSCA E LISTA AS MOVIMENTAÇÕES NA TABELA - MATEMÁTICA DE SALDO PROGRESSIVO + PERÍODO
@@ -144,8 +173,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     return;
                 }
 
-                // 3º Passo: Inverte a lista para exibir as mais recentes no topo da tabela
+                // 3º Passo: Aplica a ordenação escolhida pelo usuário no cabeçalho da coluna Data
                 movimentacoes.sort((a, b) => {
+                    if (ordemData === 'ASC') {
+                        return a.dataISO.localeCompare(b.dataISO) || a.id - b.id;
+                    }
                     return b.dataISO.localeCompare(a.dataISO) || b.id - a.id;
                 });
 
