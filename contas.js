@@ -240,12 +240,14 @@ document.addEventListener('DOMContentLoaded', () => {
                     linha.innerHTML = `
                         <td><span class="badge bg-secondary">${conta.id}</span></td>
                         <td class="fw-bold text-dark">${conta.nome} ${badgeStatus}</td>
-                        <td><span class="badge bg-light text-dark border">${conta.tipoConta}</span></td>
-                        <td class="text-end fw-bold text-primary">${formatarMoeda(conta.saldoAtual)}</td>
-                        <td class="text-center">
-                            <button class="btn btn-sm ${btnFechamentoClasse} me-1 btn-fechar-conta" data-id="${conta.id}" title="${btnFechamentoTitulo}">🔒</button>
-                            <button class="btn btn-sm btn-outline-primary me-1 btn-editar-conta" data-id="${conta.id}" title="Editar conta">✏️</button>
-                            <button class="btn btn-sm btn-outline-danger btn-excluir-conta" data-id="${conta.id}" data-nome="${conta.nome}" title="Excluir conta">🗑️</button>
+                        <td class="text-nowrap"><span class="badge bg-light text-dark border">${conta.tipoConta}</span></td>
+                        <td class="text-end fw-bold text-primary text-nowrap">${formatarMoeda(conta.saldoAtual)}</td>
+                        <td class="text-center text-nowrap" style="width: 1%; white-space: nowrap;">
+                            <div class="d-inline-flex gap-1">
+                                <button class="btn btn-sm ${btnFechamentoClasse} btn-fechar-conta" data-id="${conta.id}" title="${btnFechamentoTitulo}">🔒</button>
+                                <button class="btn btn-sm btn-outline-primary btn-editar-conta" data-id="${conta.id}" title="Editar conta">✏️</button>
+                                <button class="btn btn-sm btn-outline-danger btn-excluir-conta" data-id="${conta.id}" data-nome="${conta.nome}" title="Excluir conta">🗑️</button>
+                            </div>
                         </td>
                     `;
                     tabela.appendChild(linha);
