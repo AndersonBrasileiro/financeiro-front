@@ -6,6 +6,9 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
     }
 
+    // Preenche o período padrão com os últimos 30 dias logo ao entrar na tela
+    definirPeriodoUltimos30Dias();
+
     // Inicializa a tela buscando os dados da Render
     carregarFiltroContas();
     listarMovimentacoes();
@@ -15,11 +18,31 @@ document.addEventListener('DOMContentLoaded', () => {
         listarMovimentacoes();
     });
 
-    document.getElementById('btnLimparFiltros').addEventListener('click', () => {
-        document.getElementById('filtroDataInicio').value = '';
-        document.getElementById('filtroDataFim').value = '';
+    document.getElementById('selectContaFiltro').addEventListener('change', () => {
         listarMovimentacoes();
     });
+
+    document.getElementById('btnLimparFiltros').addEventListener('click', () => {
+        definirPeriodoUltimos30Dias();
+        listarMovimentacoes();
+    });
+
+    // Helper para preencher Data Início (hoje - 30 dias) e Data Fim (hoje) no fuso local
+    function definirPeriodoUltimos30Dias() {
+        const hoje = new Date();
+        const trintaDiasAtras = new Date();
+        trintaDiasAtras.setDate(hoje.getDate() - 30);
+
+        document.getElementById('filtroDataInicio').value = formatarDataInputLocal(trintaDiasAtras);
+        document.getElementById('filtroDataFim').value = formatarDataInputLocal(hoje);
+    }
+
+    function formatarDataInputLocal(dataObj) {
+        const ano = dataObj.getFullYear();
+        const mes = String(dataObj.getMonth() + 1).padStart(2, '0');
+        const dia = String(dataObj.getDate()).padStart(2, '0');
+        return `${ano}-${mes}-${dia}`;
+    }
 
     // 1. CARREGA AS CONTAS DO USUÁRIO NO SELECT DE FILTRO
     async function carregarFiltroContas() {
@@ -35,6 +58,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 contas.forEach(c => {
                     select.innerHTML += `<option value="${c.id}">${c.nome}</option>`;
                 });
+
+                // Se o usuário possuir apenas 1 conta, já seleciona e carrega o extrato automaticamente
+                if (contas.length === 1) {
+                    select.value = contas[0].id;
+                    listarMovimentacoes();
+                }
             }
         } catch (e) { console.error('Erro ao carregar filtro de contas', e); }
     }
