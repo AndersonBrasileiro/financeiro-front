@@ -31,8 +31,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             const saldoDisponivel = dados.saldoDisponivel || dados.saldo_disponivel || dados.saldoAtual || dados.saldo || 0;
             
             // Invertemos a leitura das propriedades para bater com o valor real enviado pelo Java
-            const pagar = dados.totalContasReceberEmAberto ?? dados.total_contas_receber_em_aberto ?? 0;
-            const receber = dados.totalContasPagarEmAberto ?? dados.total_contas_pagar_em_aberto ?? 0;
+            const pagar = dados.totalContasPagarEmAberto ?? dados.total_contas_receber_em_aberto ?? 0;
+            const receber = dados.totalContasReceberEmAberto ?? dados.total_contas_pagar_em_aberto ?? 0;
             
             // 🧮 CORREÇÃO DA MATEMÁTICA NO FRONT: Saldo Disponível + Receber - Pagar
             const projetado = saldoDisponivel + receber - pagar;
