@@ -8,6 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let contasCache = [];
     let idEmEdicao = null;
+    let idContaFechamento = null;
 
     const formConta = document.getElementById('formConta');
     const inputSaldoInicial = document.getElementById('saldoInicial');
@@ -24,6 +25,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     btnCancelarEdicao.addEventListener('click', resetarModoEdicao);
 
+    criarModalFechamento();
     listarContas();
 
     function resetarModoEdicao() {
@@ -32,6 +34,119 @@ document.addEventListener('DOMContentLoaded', () => {
         if (inputSaldoInicial) inputSaldoInicial.disabled = false;
         if (btnSubmit) btnSubmit.innerHTML = textoOriginalBtn;
         btnCancelarEdicao.classList.add('d-none');
+    }
+
+    // CRIA O MODAL BOOTSTRAP DE FECHAMENTO / CONCILIAÇÃO DINAMICAMENTE
+    function criarModalFechamento() {
+        if (document.getElementById('modalFechamentoConta')) return;
+
+        const modalHtml = `
+        <div class="modal fade" id="modalFechamentoConta" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 shadow">
+                    <div class="modal-header bg-dark text-white">
+                        <h5 class="modal-title">🔒 Fechamento / Conciliação de Conta</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="mb-2">Conta: <strong id="nomeContaFechamento"></strong></p>
+                        <p class="small text-muted mb-3">
+                            Ao definir uma data de fechamento, o sistema bloqueará qualquer baixa, estorno ou movimentação com data anterior ou igual a ela, protegendo o saldo já conciliado.
+                        </p>
+                        <div class="mb-3">
+                            <label for="inputDataFechamento" class="form-label fw-bold">Fechar movimentações até:</label>
+                            <input type="date" id="inputDataFechamento" class="form-control">
+                        </div>
+                    </div>
+                    <div class="modal-footer justify-content-between">
+                        <button type="button" id="btnReabrirConta" class="btn btn-outline-warning d-none">
+                            🔓 Reabrir Período (Remover Trava)
+                        </button>
+                        <div class="ms-auto">
+                            <button type="button" class="btn btn-secondary me-1" data-bs-dismiss="modal">Cancelar</button>
+                            <button type="button" id="btnSalvarFechamento" class="btn btn-success">Salvar Fechamento</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>`;
+
+        document.body.insertAdjacentHTML('beforeend', modalHtml);
+
+        document.getElementById('btnSalvarFechamento').addEventListener('click', async () => {
+            const dataEscolhida = document.getElementById('inputDataFechamento').value;
+            if (!dataEscolhida) {
+                alert('Selecione uma data válida para fechar o período.');
+                return;
+            }
+            await enviarFechamento(idContaFechamento, dataEscolhida);
+        });
+
+        document.getElementById('btnReabrirConta').addEventListener('click', async () => {
+            if (!confirm('Deseja realmente reabrir o período desta conta? Isso permitirá lançamentos e estornos retroativos novamente.')) {
+                return;
+            }
+            await enviarFechamento(idContaFechamento, null);
+        });
+    }
+
+    function abrirModalFechamento(id) {
+        const conta = contasCache.find(c => c.id === id);
+        if (!conta) return;
+
+        idContaFechamento = id;
+        document.getElementById('nomeContaFechamento').textContent = `${conta.nome} (Saldo atual: ${formatarMoeda(conta.saldoAtual)})`;
+
+        const dataAtualFechamento = extrairDataISO(conta.dataFechamento);
+        const hojeISO = new Date().toISOString().split('T').at(0);
+
+        document.getElementById('inputDataFechamento').value = dataAtualFechamento || hojeISO;
+
+        const btnReabrir = document.getElementById('btnReabrirConta');
+        if (dataAtualFechamento) {
+            btnReabrir.classList.remove('d-none');
+        } else {
+            btnReabrir.classList.add('d-none');
+        }
+
+        const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('modalFechamentoConta'));
+        modal.show();
+    }
+    async function enviarFechamento(id, dataFechamentoISO) {
+        const alerta = document.getElementById('mensagemAlerta');
+        alerta.classList.add('d-none');
+
+        try {
+            const response = await fetch(`${API_BASE_URL}/contas/${id}/fechamento`, {
+                method: 'PATCH',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ dataFechamento: dataFechamentoISO })
+            });
+
+            const modalEl = document.getElementById('modalFechamentoConta');
+            bootstrap.Modal.getInstance(modalEl)?.hide();
+
+            if (response.ok) {
+                alerta.textContent = dataFechamentoISO
+                    ? `Período fechado até ${formatarDataBR(dataFechamentoISO)} com sucesso!`
+                    : 'Período da conta reaberto com sucesso!';
+                alerta.classList.remove('d-none', 'alert-danger');
+                alerta.classList.add('alert-success');
+                listarContas();
+            } else {
+                const err = await response.json().catch(() => ({}));
+                alerta.textContent = err.mensagem || err.message || 'Erro ao atualizar data de fechamento.';
+                alerta.classList.remove('d-none', 'alert-success');
+                alerta.classList.add('alert-danger');
+            }
+        } catch (error) {
+            alerta.textContent = 'Erro de conexão com o servidor.';
+            alerta.classList.remove('d-none', 'alert-success');
+            alerta.classList.add('alert-danger');
+        }
     }
 
     // 1. CADASTRAR OU ATUALIZAR CONTA (POST / PUT)
@@ -83,7 +198,6 @@ document.addEventListener('DOMContentLoaded', () => {
             alerta.classList.add('alert-danger');
         }
     });
-
     // 2. LISTAR CONTAS NA TABELA
     async function listarContas() {
         const tabela = document.getElementById('tabelaContas');
@@ -114,18 +228,31 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 contasCache.forEach(conta => {
+                    const dataFechamentoISO = extrairDataISO(conta.dataFechamento);
+                    const badgeStatus = dataFechamentoISO
+                        ? `<span class="badge bg-warning text-dark ms-2" title="Bloqueada para movimentações até esta data">🔒 Fechada até ${formatarDataBR(dataFechamentoISO)}</span>`
+                        : `<span class="badge bg-success-subtle text-success border border-success-subtle ms-2">🔓 Aberta</span>`;
+
+                    const btnFechamentoClasse = dataFechamentoISO ? 'btn-warning' : 'btn-outline-secondary';
+                    const btnFechamentoTitulo = dataFechamentoISO ? 'Alterar data ou reabrir período' : 'Fechar/Conciliar período até uma data';
+
                     const linha = document.createElement('tr');
                     linha.innerHTML = `
                         <td><span class="badge bg-secondary">${conta.id}</span></td>
-                        <td class="fw-bold text-dark">${conta.nome}</td>
+                        <td class="fw-bold text-dark">${conta.nome} ${badgeStatus}</td>
                         <td><span class="badge bg-light text-dark border">${conta.tipoConta}</span></td>
                         <td class="text-end fw-bold text-primary">${formatarMoeda(conta.saldoAtual)}</td>
                         <td class="text-center">
+                            <button class="btn btn-sm ${btnFechamentoClasse} me-1 btn-fechar-conta" data-id="${conta.id}" title="${btnFechamentoTitulo}">🔒</button>
                             <button class="btn btn-sm btn-outline-primary me-1 btn-editar-conta" data-id="${conta.id}" title="Editar conta">✏️</button>
                             <button class="btn btn-sm btn-outline-danger btn-excluir-conta" data-id="${conta.id}" data-nome="${conta.nome}" title="Excluir conta">🗑️</button>
                         </td>
                     `;
                     tabela.appendChild(linha);
+                });
+
+                document.querySelectorAll('.btn-fechar-conta').forEach(btn => {
+                    btn.addEventListener('click', () => abrirModalFechamento(parseInt(btn.dataset.id)));
                 });
 
                 document.querySelectorAll('.btn-editar-conta').forEach(btn => {
@@ -153,7 +280,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (inputSaldoInicial) {
             inputSaldoInicial.value = conta.saldoInicial ?? conta.saldoAtual;
-            inputSaldoInicial.disabled = true; // Protege o saldo inicial para não corromper movimentações
+            inputSaldoInicial.disabled = true;
         }
 
         if (btnSubmit) btnSubmit.innerHTML = 'Atualizar Conta';
@@ -192,6 +319,21 @@ document.addEventListener('DOMContentLoaded', () => {
             alerta.classList.remove('d-none', 'alert-success');
             alerta.classList.add('alert-danger');
         }
+    }
+
+    function extrairDataISO(dataBruta) {
+        if (!dataBruta) return '';
+        if (Array.isArray(dataBruta)) {
+            const [ano, mes, dia] = dataBruta;
+            return `${ano}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+        }
+        return dataBruta.toString().split('T').at(0);
+    }
+
+    function formatarDataBR(dataISO) {
+        if (!dataISO) return '';
+        const [ano, mes, dia] = dataISO.split('-');
+        return `${dia}/${mes}/${ano}`;
     }
 
     document.getElementById('btnSair')?.addEventListener('click', () => {
