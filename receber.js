@@ -12,6 +12,11 @@ document.addEventListener('DOMContentLoaded', () => {
     carregarDropdownCentrosReceita();
     listarLancamentosReceber();
 
+    document.getElementById('checkReplicar')?.addEventListener('change', (e) => {
+        const box = document.getElementById('boxOpcoesReplicar');
+        if (box) box.classList.toggle('d-none', !e.target.checked);
+    });
+
     // 1. CARREGA AS CONTAS EM ORDEM ALFABÉTICA (Formulário + Filtro)
     async function carregarDropdownContas() {
         const selectForm = document.getElementById('selectConta');
@@ -70,7 +75,6 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (e) { console.error('Erro ao carregar categorias reais', e); }
     }
 
-
     // 3. CARREGA OS CENTROS DE RECEITA EM ORDEM ALFABÉTICA (Formulário + Filtro)
     async function carregarDropdownCentrosReceita() {
         const selectForm = document.getElementById('selectCentroCusto');
@@ -119,7 +123,15 @@ document.addEventListener('DOMContentLoaded', () => {
             centroCusto: centroCustoId ? { id: parseInt(centroCustoId) } : null
         };
 
-        const url = idEdicao ? `${API_BASE_URL}/lancamentos/${idEdicao}` : `${API_BASE_URL}/lancamentos`;
+        const replicar = !idEdicao && document.getElementById('checkReplicar')?.checked;
+        const qtdParcelas = parseInt(document.getElementById('qtdParcelas')?.value || '2');
+        const numerar = document.getElementById('checkNumerarParcelas')?.checked ?? true;
+
+        const url = idEdicao
+            ? `${API_BASE_URL}/lancamentos/${idEdicao}`
+            : (replicar
+                ? `${API_BASE_URL}/lancamentos/replicar?quantidade=${qtdParcelas}&numerar=${numerar}`
+                : `${API_BASE_URL}/lancamentos`);
         const metodo = idEdicao ? 'PUT' : 'POST';
 
         try {
@@ -133,13 +145,17 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             if (response.ok) {
-                exibirAlerta(idEdicao ? 'Receita alterada com sucesso!' : 'Receita cadastrada com sucesso!', 'success');
+                exibirAlerta(
+                    idEdicao ? 'Receita alterada com sucesso!'
+                    : (replicar ? `${qtdParcelas} receitas provisionadas com sucesso!` : 'Receita cadastrada com sucesso!'),
+                    'success'
+                );
                 resetarFormulario();
                 carregarDropdownContas();
                 listarLancamentosReceber();
             } else {
-                const err = await response.json().catch(() => ({}));
-                exibirAlerta(err.message || err.mensagem || 'Operação não permitida pelo servidor.', 'danger');
+                const msg = await extrairMensagemErro(response, 'Operação não permitida pelo servidor.');
+                exibirAlerta(`⚠️ ${msg}`, 'danger');
             }
         } catch (error) {
             console.error(error);
@@ -263,6 +279,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 tabela.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">Nenhuma receita encontrada para os filtros selecionados.</td></tr>`;
                 return;
             }
+
             receitas.forEach(l => {
                 const statusBadge = l.pago
                     ? `<span class="badge bg-success">Recebida</span>${l.dataPagamento ? `<br><small class="text-muted" style="font-size:0.7rem;">em ${new Date(l.dataPagamento).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</small>` : ''}`
@@ -303,7 +320,6 @@ document.addEventListener('DOMContentLoaded', () => {
             tabela.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-4">Falha de conexão com a API.</td></tr>`;
         }
     }
-
     // 7. VINCULA EVENTOS DOS BOTÕES DA TABELA
     function vincularEventosBotoes(receitas) {
         document.querySelectorAll('.btn-baixar').forEach(btn => {
@@ -337,7 +353,6 @@ document.addEventListener('DOMContentLoaded', () => {
                         exibirAlerta(`🔒 ${msg}`, 'danger');
                         window.scrollTo({ top: 0, behavior: 'smooth' });
                     }
-
                 } catch (e) {
                     console.error(e);
                     exibirAlerta('Erro de rede ao tentar estornar.', 'danger');
@@ -368,8 +383,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 exibirAlerta('Receita excluída com sucesso!', 'success');
                 listarLancamentosReceber();
             } else {
-                const err = await response.json().catch(() => ({}));
-                exibirAlerta(err.message || 'Não é permitido excluir este lançamento.', 'danger');
+                const msg = await extrairMensagemErro(response, 'Não é permitido excluir este lançamento.');
+                exibirAlerta(msg, 'danger');
             }
         } catch (e) { console.error(e); }
     }
@@ -387,6 +402,7 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('btnSalvarReceber').textContent = 'Salvar Alterações';
         document.getElementById('btnCancelarEdicao').classList.remove('d-none');
         document.getElementById('boxCheckRecebido').classList.add('d-none');
+        document.getElementById('checkReplicar')?.closest('.col-12')?.classList.add('d-none');
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -397,6 +413,8 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('btnSalvarReceber').textContent = 'Salvar Receita';
         document.getElementById('btnCancelarEdicao').classList.add('d-none');
         document.getElementById('boxCheckRecebido').classList.remove('d-none');
+        document.getElementById('checkReplicar')?.closest('.col-12')?.classList.remove('d-none');
+        document.getElementById('boxOpcoesReplicar')?.classList.add('d-none');
     }
 
     function exibirAlerta(texto, tipo) {
@@ -416,5 +434,4 @@ document.addEventListener('DOMContentLoaded', () => {
             return texto;
         }
     }
-
 });

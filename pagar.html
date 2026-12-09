@@ -20,14 +20,16 @@
             </button>
             <div class="collapse navbar-collapse" id="menuCelular">
                 <div class="navbar-nav pt-2">
-                    <div class="text-muted small px-3 py-1 text-uppercase fw-bold" style="letter-spacing: 0.05rem;">💰 Financeiro</div>
+                    <div class="text-muted small px-3 py-1 text-uppercase fw-bold" style="letter-spacing: 0.05rem;">💰
+                        Financeiro</div>
                     <a class="nav-link" href="dashboard.html">📊 Visão Geral</a>
                     <a class="nav-link" href="pagar.html">📄 Contas a Pagar</a>
                     <a class="nav-link" href="receber.html">💵 Contas a Receber</a>
                     <a class="nav-link" href="transferencia.html">💸 Transferências</a>
                     <a class="nav-link" href="extrato.html">📋 Extrato Interno</a>
                     <hr class="dropdown-divider bg-secondary my-2">
-                    <div class="text-muted small px-3 py-1 text-uppercase fw-bold" style="letter-spacing: 0.05rem;">⚙️ Cadastros</div>
+                    <div class="text-muted small px-3 py-1 text-uppercase fw-bold" style="letter-spacing: 0.05rem;">⚙️
+                        Cadastros</div>
                     <a class="nav-link" href="contas.html">🏦 Contas Bancárias</a>
                     <a class="nav-link" href="centros.html">🏢 Centros de Custo</a>
                     <a class="nav-link" href="categorias.html">🏷️ Categorias</a>
@@ -40,23 +42,34 @@
 
     <!-- 💻 BARRA LATERAL RETRÁTIL ESTILO SUPABASE -->
     <div class="sidebar-supabase">
-        <a href="dashboard.html" class="text-decoration-none d-block py-4 px-4 text-white fw-bold border-bottom border-secondary" style="font-size: 1.2rem;">
+        <a href="dashboard.html"
+            class="text-decoration-none d-block py-4 px-4 text-white fw-bold border-bottom border-secondary"
+            style="font-size: 1.2rem;">
             🚀 <span class="ms-2">ERP</span>
         </a>
         <div class="pt-3">
             <div class="sidebar-heading">💰 Financeiro</div>
-            <a href="dashboard.html" class="nav-sidebar-link"><span class="menu-icon">📊</span><span class="menu-text">Visão Geral / Dashboard</span></a>
-            <a href="pagar.html" class="nav-sidebar-link"><span class="menu-icon">📄</span><span class="menu-text">Contas a Pagar</span></a>
-            <a href="receber.html" class="nav-sidebar-link"><span class="menu-icon">💵</span><span class="menu-text">Contas a Receber</span></a>
-            <a href="transferencia.html" class="nav-sidebar-link"><span class="menu-icon">💸</span><span class="menu-text">Transferências</span></a>
-            <a href="extrato.html" class="nav-sidebar-link"><span class="menu-icon">📋</span><span class="menu-text">Extrato Interno</span></a>
+            <a href="dashboard.html" class="nav-sidebar-link"><span class="menu-icon">📊</span><span
+                    class="menu-text">Visão Geral / Dashboard</span></a>
+            <a href="pagar.html" class="nav-sidebar-link"><span class="menu-icon">📄</span><span
+                    class="menu-text">Contas a Pagar</span></a>
+            <a href="receber.html" class="nav-sidebar-link"><span class="menu-icon">💵</span><span
+                    class="menu-text">Contas a Receber</span></a>
+            <a href="transferencia.html" class="nav-sidebar-link"><span class="menu-icon">💸</span><span
+                    class="menu-text">Transferências</span></a>
+            <a href="extrato.html" class="nav-sidebar-link"><span class="menu-icon">📋</span><span
+                    class="menu-text">Extrato Interno</span></a>
             <div class="my-3"></div>
             <div class="sidebar-heading">⚙️ Cadastros</div>
-            <a href="contas.html" class="nav-sidebar-link"><span class="menu-icon">🏦</span><span class="menu-text">Contas Bancárias</span></a>
-            <a href="centros.html" class="nav-sidebar-link"><span class="menu-icon">🏢</span><span class="menu-text">Centros de Custo</span></a>
-            <a href="categorias.html" class="nav-sidebar-link"><span class="menu-icon">🏷️</span><span class="menu-text">Categorias</span></a>
+            <a href="contas.html" class="nav-sidebar-link"><span class="menu-icon">🏦</span><span
+                    class="menu-text">Contas Bancárias</span></a>
+            <a href="centros.html" class="nav-sidebar-link"><span class="menu-icon">🏢</span><span
+                    class="menu-text">Centros de Custo</span></a>
+            <a href="categorias.html" class="nav-sidebar-link"><span class="menu-icon">🏷️</span><span
+                    class="menu-text">Categorias</span></a>
             <div class="border-top border-secondary mt-4 pt-3">
-                <a href="#" id="btnSair" class="nav-sidebar-link text-danger"><span class="menu-icon">🚪</span><span class="menu-text">Sair do Sistema</span></a>
+                <a href="#" id="btnSair" class="nav-sidebar-link text-danger"><span class="menu-icon">🚪</span><span
+                        class="menu-text">Sair do Sistema</span></a>
             </div>
         </div>
     </div>
@@ -77,17 +90,20 @@
                     <div class="card border-0 shadow-sm p-4 bg-white">
                         <div class="d-flex justify-content-between align-items-center mb-3">
                             <h5 id="tituloFormulario" class="fw-bold text-danger mb-0">Nova Despesa</h5>
-                            <button type="button" id="btnCancelarEdicao" class="btn btn-sm btn-outline-secondary d-none">Cancelar Edição</button>
+                            <button type="button" id="btnCancelarEdicao"
+                                class="btn btn-sm btn-outline-secondary d-none">Cancelar Edição</button>
                         </div>
                         <form id="formPagar">
                             <input type="hidden" id="lancamentoId">
                             <div class="mb-3">
                                 <label for="descricao" class="form-label">Descrição da Despesa</label>
-                                <input type="text" id="descricao" class="form-control" placeholder="Ex: Aluguel, Energia, Internet" required>
+                                <input type="text" id="descricao" class="form-control"
+                                    placeholder="Ex: Aluguel, Energia, Internet" required>
                             </div>
                             <div class="mb-3">
                                 <label for="valor" class="form-label">Valor (R$)</label>
-                                <input type="number" step="0.01" id="valor" class="form-control" placeholder="0.00" required>
+                                <input type="number" step="0.01" id="valor" class="form-control" placeholder="0.00"
+                                    required>
                             </div>
                             <div class="mb-3">
                                 <label for="dataVencimento" class="form-label">Data de Vencimento</label>
@@ -111,23 +127,59 @@
                                     <option value="">Carregando categorias...</option>
                                 </select>
                             </div>
+
+                            <!-- BLOCO DE REPLICAÇÃO / PARCELAMENTO -->
+                            <div class="col-12 mt-2">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="checkReplicar">
+                                    <label class="form-check-label fw-semibold" for="checkReplicar">
+                                        🔁 Replicar este lançamento (mensal / parcelas)
+                                    </label>
+                                </div>
+                                <div id="boxOpcoesReplicar" class="border rounded p-3 mt-2 bg-light d-none">
+                                    <div class="row g-2 align-items-center">
+                                        <div class="col-md-4">
+                                            <label for="qtdParcelas" class="form-label small fw-bold mb-1">Quantidade de
+                                                vezes (meses):</label>
+                                            <input type="number" id="qtdParcelas" class="form-control form-control-sm"
+                                                min="2" max="60" value="12">
+                                        </div>
+                                        <div class="col-md-8 pt-md-3">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox"
+                                                    id="checkNumerarParcelas" checked>
+                                                <label class="form-check-label small" for="checkNumerarParcelas">
+                                                    Acrescentar numeração na descrição (ex: <strong>(1/12)</strong>,
+                                                    <strong>(2/12)</strong>...)
+                                                </label>
+                                            </div>
+                                            <small class="text-muted d-block mt-1">O valor informado será repetido
+                                                mensalmente a partir da data de vencimento.</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
                             <div id="boxCheckPago" class="mb-3 form-check form-switch">
                                 <input class="form-check-input" type="checkbox" id="pago">
-                                <label class="form-check-label fw-bold text-danger" for="pago">Marcar como PAGA (Liquidar agora)</label>
+                                <label class="form-check-label fw-bold text-danger" for="pago">Marcar como PAGA
+                                    (Liquidar agora)</label>
                             </div>
                             <div id="mensagemAlerta" class="alert d-none small" role="alert"></div>
-                            <button type="submit" id="btnSalvarPagar" class="btn btn-danger w-100 fw-bold py-2 mt-2">Salvar Despesa</button>
+                            <button type="submit" id="btnSalvarPagar"
+                                class="btn btn-danger w-100 fw-bold py-2 mt-2">Salvar Despesa</button>
                         </form>
                     </div>
                 </div>
                 <!-- Coluna Direita: Filtros + Tabela de Histórico -->
                 <div class="col-lg-8">
-                                        <!-- Painel de Filtros Avançados -->
+                    <!-- Painel de Filtros Avançados -->
                     <div class="card border-0 shadow-sm p-3 bg-white mb-4">
                         <h6 class="fw-bold text-secondary mb-3">🔍 Filtrar Lançamentos</h6>
                         <div class="row g-2 align-items-end">
                             <div class="col-md-3 col-6">
-                                <label for="filtroDataInicio" class="form-label small text-muted mb-1">Venc. Inicial</label>
+                                <label for="filtroDataInicio" class="form-label small text-muted mb-1">Venc.
+                                    Inicial</label>
                                 <input type="date" id="filtroDataInicio" class="form-control form-control-sm">
                             </div>
                             <div class="col-md-3 col-6">
@@ -141,7 +193,8 @@
                                 </select>
                             </div>
                             <div class="col-md-3 col-6">
-                                <label for="filtroCentroCusto" class="form-label small text-muted mb-1">Centro de Custo</label>
+                                <label for="filtroCentroCusto" class="form-label small text-muted mb-1">Centro de
+                                    Custo</label>
                                 <select id="filtroCentroCusto" class="form-select form-select-sm">
                                     <option value="">Todos</option>
                                 </select>
@@ -149,7 +202,8 @@
 
                             <!-- Segunda Linha Alinhada -->
                             <div class="col-md-6 col-12 mt-2">
-                                <label for="filtroCategoria" class="form-label small text-muted mb-1">Categoria Analítica</label>
+                                <label for="filtroCategoria" class="form-label small text-muted mb-1">Categoria
+                                    Analítica</label>
                                 <select id="filtroCategoria" class="form-select form-select-sm">
                                     <option value="">Todas as Analíticas</option>
                                 </select>
@@ -163,8 +217,10 @@
                                 </select>
                             </div>
                             <div class="col-md-3 col-6 mt-2 d-flex gap-2 justify-content-end">
-                                <button type="button" id="btnLimparFiltros" class="btn btn-sm btn-outline-secondary w-100">Limpar</button>
-                                <button type="button" id="btnAplicarFiltros" class="btn btn-sm btn-dark w-100">Filtrar</button>
+                                <button type="button" id="btnLimparFiltros"
+                                    class="btn btn-sm btn-outline-secondary w-100">Limpar</button>
+                                <button type="button" id="btnAplicarFiltros"
+                                    class="btn btn-sm btn-dark w-100">Filtrar</button>
                             </div>
                         </div>
                     </div>
@@ -185,14 +241,16 @@
                                         <th class="text-center">Ações</th>
                                     </tr>
                                 </thead>
-                                                                <tbody id="tabelaPagar">
+                                <tbody id="tabelaPagar">
                                     <tr>
-                                        <td colspan="6" class="text-center text-muted py-4">Carregando lançamentos...</td>
+                                        <td colspan="6" class="text-center text-muted py-4">Carregando lançamentos...
+                                        </td>
                                     </tr>
                                 </tbody>
                                 <tfoot class="table-light border-top">
                                     <tr>
-                                        <td colspan="4" class="text-end fw-bold text-secondary">Total em Aberto (Filtrado):</td>
+                                        <td colspan="4" class="text-end fw-bold text-secondary">Total em Aberto
+                                            (Filtrado):</td>
                                         <td id="totalPagarAberto" class="text-end fw-bold text-danger fs-6">R$ 0,00</td>
                                         <td></td>
                                     </tr>
@@ -206,13 +264,14 @@
         </div>
     </div>
 
-        <!-- MODAL DE CONFIRMAÇÃO DE BAIXA COM DATA -->
+    <!-- MODAL DE CONFIRMAÇÃO DE BAIXA COM DATA -->
     <div class="modal fade" id="modalBaixa" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow">
                 <div class="modal-header bg-success text-white">
                     <h5 class="modal-title fw-bold">✅ Baixar / Liquidar Despesa</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                        aria-label="Fechar"></button>
                 </div>
                 <div class="modal-body">
                     <input type="hidden" id="baixaLancamentoId">
@@ -224,12 +283,14 @@
                     <div class="mb-3">
                         <label for="baixaDataPagamento" class="form-label fw-bold">Data Efetiva do Pagamento</label>
                         <input type="date" id="baixaDataPagamento" class="form-control" required>
-                        <div class="form-text">Sugerida a data de vencimento. Altere caso tenha pago antes ou depois.</div>
+                        <div class="form-text">Sugerida a data de vencimento. Altere caso tenha pago antes ou depois.
+                        </div>
                     </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="button" id="btnConfirmarBaixaModal" class="btn btn-success fw-bold px-4">Confirmar Pagamento</button>
+                    <button type="button" id="btnConfirmarBaixaModal" class="btn btn-success fw-bold px-4">Confirmar
+                        Pagamento</button>
                 </div>
             </div>
         </div>

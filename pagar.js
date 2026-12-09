@@ -120,7 +120,15 @@ document.addEventListener('DOMContentLoaded', () => {
             centroCusto: centroCustoId ? { id: parseInt(centroCustoId) } : null
         };
 
-        const url = idEdicao ? `${API_BASE_URL}/lancamentos/${idEdicao}` : `${API_BASE_URL}/lancamentos`;
+        const replicar = !idEdicao && document.getElementById('checkReplicar')?.checked;
+        const qtdParcelas = parseInt(document.getElementById('qtdParcelas')?.value || '2');
+        const numerar = document.getElementById('checkNumerarParcelas')?.checked ?? true;
+
+        const url = idEdicao
+            ? `${API_BASE_URL}/lancamentos/${idEdicao}`
+            : (replicar
+                ? `${API_BASE_URL}/lancamentos/replicar?quantidade=${qtdParcelas}&numerar=${numerar}`
+                : `${API_BASE_URL}/lancamentos`);
         const metodo = idEdicao ? 'PUT' : 'POST';
 
         try {
@@ -134,7 +142,11 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             if (response.ok) {
-                exibirAlerta(idEdicao ? 'Despesa alterada com sucesso!' : 'Despesa cadastrada com sucesso!', 'success');
+                exibirAlerta(idEdicao ? 'Despesa alterada com sucesso!' : 'Despesa cadastrada com sucesso!', 'success'); exibirAlerta(
+                    idEdicao ? 'Despesa alterada com sucesso!'
+                        : (replicar ? `${qtdParcelas} despesas provisionadas com sucesso!` : 'Despesa cadastrada com sucesso!'),
+                    'success'
+                );
                 resetarFormulario();
                 carregarDropdownContas();
                 listarLancamentosPagar();
@@ -309,6 +321,12 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    document.getElementById('checkReplicar')?.addEventListener('change', (e) => {
+        const box = document.getElementById('boxOpcoesReplicar');
+        if (box) box.classList.toggle('d-none', !e.target.checked);
+    });
+
+
     // 7. VINCULA EVENTOS DOS BOTÕES DA TABELA
     function vincularEventosBotoes(despesas) {
         document.querySelectorAll('.btn-baixar').forEach(btn => {
@@ -395,6 +413,8 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('btnCancelarEdicao').classList.remove('d-none');
         document.getElementById('boxCheckPago').classList.add('d-none');
         window.scrollTo({ top: 0, behavior: 'smooth' });
+        document.getElementById('checkReplicar')?.closest('.col-12')?.classList.add('d-none');
+
     }
 
     function resetarFormulario() {
@@ -404,6 +424,9 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('btnSalvarPagar').textContent = 'Salvar Despesa';
         document.getElementById('btnCancelarEdicao').classList.add('d-none');
         document.getElementById('boxCheckPago').classList.remove('d-none');
+        document.getElementById('checkReplicar')?.closest('.col-12')?.classList.remove('d-none');
+        document.getElementById('boxOpcoesReplicar')?.classList.add('d-none');
+
     }
 
     function exibirAlerta(texto, tipo) {
