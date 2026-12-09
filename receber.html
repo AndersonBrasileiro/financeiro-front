@@ -5,315 +5,324 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Finanças API - Contas a Receber</title>
-    <link href="bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <link href="https://jsdelivr.net" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
 </head>
 
-<body class="bg-light">
+<body>
 
-    <!-- 📱 MENU SUPERIOR EXCLUSIVO PARA CELULAR -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark d-lg-none">
-        <div class="container-fluid">
-            <a class="navbar-brand fw-bold" href="dashboard.html">🚀 Finanças ERP</a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuCelular">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="collapse navbar-collapse" id="menuCelular">
-                <div class="navbar-nav pt-2">
-                    <div class="text-muted small px-3 py-1 text-uppercase fw-bold" style="letter-spacing: 0.05rem;">💰
-                        Financeiro</div>
-                    <a class="nav-link" href="dashboard.html">📊 Visão Geral</a>
-                    <a class="nav-link" href="pagar.html">📄 Contas a Pagar</a>
-                    <a class="nav-link" href="receber.html">💵 Contas a Receber</a>
-                    <a class="nav-link" href="transferencia.html">💸 Transferências</a>
-                    <a class="nav-link" href="extrato.html">📋 Extrato Interno</a>
-                    <hr class="dropdown-divider bg-secondary my-2">
-                    <div class="text-muted small px-3 py-1 text-uppercase fw-bold" style="letter-spacing: 0.05rem;">⚙️
-                        Cadastros</div>
-                    <a class="nav-link" href="contas.html">🏦 Contas Bancárias</a>
-                    <a class="nav-link" href="centros.html">🏢 Centros de Custo</a>
-                    <a class="nav-link" href="categorias.html">🏷️ Categorias</a>
-                    <hr class="dropdown-divider bg-light my-3">
-                    <button id="btnSairCelular" class="btn btn-danger btn-sm m-3">Sair do Sistema</button>
+    <div class="d-flex">
+        <!-- SIDEBAR FIXO NO DESKTOP -->
+        <nav class="sidebar-supabase p-3 d-none d-lg-flex flex-column justify-content-between flex-shrink-0">
+            <div>
+                <a href="dashboard.html" class="d-flex align-items-center mb-4 text-decoration-none">
+                    <span class="fs-5 fw-bold text-dark">🚀 Finanças <span style="color: #3ecf8e;">ERP</span></span>
+                </a>
+                <div class="nav-section-title">💰 Financeiro</div>
+                <ul class="nav flex-column mb-3">
+                    <li class="nav-item"><a href="dashboard.html" class="nav-link">📊 Visão Geral</a></li>
+                    <li class="nav-item"><a href="pagar.html" class="nav-link">📄 Contas a Pagar</a></li>
+                    <li class="nav-item"><a href="receber.html" class="nav-link active">💵 Contas a Receber</a></li>
+                    <li class="nav-item"><a href="transferencias.html" class="nav-link">💸 Transferências</a></li>
+                    <li class="nav-item"><a href="extrato.html" class="nav-link">📋 Extrato Interno</a></li>
+                </ul>
+                <div class="nav-section-title">⚙ Cadastros</div>
+                <ul class="nav flex-column">
+                    <li class="nav-item"><a href="contas.html" class="nav-link">🏦 Contas Bancárias</a></li>
+                    <li class="nav-item"><a href="centros-custo.html" class="nav-link">🏢 Centros de Custo</a></li>
+                    <li class="nav-item"><a href="categorias.html" class="nav-link">🏷 Categorias</a></li>
+                </ul>
+            </div>
+            <div class="pt-3 border-top">
+                <button class="btn btn-outline-danger btn-sm w-100" id="btnLogoutDesktop">Sair do Sistema</button>
+            </div>
+        </nav>
+
+        <!-- MENU MOBILE -->
+        <div class="offcanvas offcanvas-start sidebar-supabase" tabindex="-1" id="sidebarMobile">
+            <div class="offcanvas-header border-bottom">
+                <h5 class="offcanvas-title fw-bold">🚀 <span style="color: #3ecf8e;">ERP</span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+            </div>
+            <div class="offcanvas-body d-flex flex-column justify-content-between">
+                <div>
+                    <div class="nav-section-title">💰 Financeiro</div>
+                    <ul class="nav flex-column mb-3">
+                        <li class="nav-item"><a href="dashboard.html" class="nav-link">📊 Visão Geral / Dashboard</a></li>
+                        <li class="nav-item"><a href="pagar.html" class="nav-link">📄 Contas a Pagar</a></li>
+                        <li class="nav-item"><a href="receber.html" class="nav-link active">💵 Contas a Receber</a></li>
+                        <li class="nav-item"><a href="transferencias.html" class="nav-link">💸 Transferências</a></li>
+                        <li class="nav-item"><a href="extrato.html" class="nav-link">📋 Extrato Interno</a></li>
+                    </ul>
+                    <div class="nav-section-title">⚙ Cadastros</div>
+                    <ul class="nav flex-column">
+                        <li class="nav-item"><a href="contas.html" class="nav-link">🏦 Contas Bancárias</a></li>
+                        <li class="nav-item"><a href="centros-custo.html" class="nav-link">🏢 Centros de Custo</a></li>
+                        <li class="nav-item"><a href="categorias.html" class="nav-link">🏷 Categorias</a></li>
+                    </ul>
                 </div>
+                <button class="btn btn-outline-danger btn-sm w-100 mt-4" id="btnLogoutMobile">🚪 Sair do Sistema</button>
             </div>
         </div>
-    </nav>
 
-    <!-- 💻 BARRA LATERAL RETRÁTIL ESTILO SUPABASE -->
-    <div class="sidebar-supabase">
-        <a href="dashboard.html"
-            class="text-decoration-none d-block py-4 px-4 text-white fw-bold border-bottom border-secondary"
-            style="font-size: 1.2rem;">
-            🚀 <span class="ms-2">ERP</span>
-        </a>
-        <div class="pt-3">
-            <div class="sidebar-heading">💰 Financeiro</div>
-            <a href="dashboard.html" class="nav-sidebar-link"><span class="menu-icon">📊</span><span
-                    class="menu-text">Visão Geral / Dashboard</span></a>
-            <a href="pagar.html" class="nav-sidebar-link"><span class="menu-icon">📄</span><span
-                    class="menu-text">Contas a Pagar</span></a>
-            <a href="receber.html" class="nav-sidebar-link"><span class="menu-icon">💵</span><span
-                    class="menu-text">Contas a Receber</span></a>
-            <a href="transferencia.html" class="nav-sidebar-link"><span class="menu-icon">💸</span><span
-                    class="menu-text">Transferências</span></a>
-            <a href="extrato.html" class="nav-sidebar-link"><span class="menu-icon">📋</span><span
-                    class="menu-text">Extrato Interno</span></a>
-            <div class="my-3"></div>
-            <div class="sidebar-heading">⚙️ Cadastros</div>
-            <a href="contas.html" class="nav-sidebar-link"><span class="menu-icon">🏦</span><span
-                    class="menu-text">Contas Bancárias</span></a>
-            <a href="centros.html" class="nav-sidebar-link"><span class="menu-icon">🏢</span><span
-                    class="menu-text">Centros de Custo</span></a>
-            <a href="categorias.html" class="nav-sidebar-link"><span class="menu-icon">🏷️</span><span
-                    class="menu-text">Categorias</span></a>
-            <div class="border-top border-secondary mt-4 pt-3">
-                <a href="#" id="btnSair" class="nav-sidebar-link text-danger"><span class="menu-icon">🚪</span><span
-                        class="menu-text">Sair do Sistema</span></a>
+        <!-- CONTEÚDO PRINCIPAL -->
+        <main class="flex-grow-1 p-3 p-md-4">
+            <div class="d-lg-none mb-3">
+                <button class="btn btn-light border shadow-sm" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebarMobile">☰ Menu</button>
             </div>
-        </div>
-    </div>
 
-    <!-- 📦 ÁREA DE CONTEÚDO PRINCIPAL -->
-    <div class="content-wrapper">
-        <div class="container-fluid">
-            <div class="row mb-4">
-                <div class="col">
-                    <h3 class="fw-bold text-success">Contas a Receber (Receitas)</h3>
-                    <p class="text-muted">Gerencie suas entradas de caixa, faturamentos e salários</p>
+            <div class="mb-4">
+                <h3 class="fw-bold text-dark mb-1">Contas a Receber (Receitas)</h3>
+                <p class="text-muted small mb-0">Gerencie suas entradas de caixa, faturamentos e salários</p>
+            </div>
+            <!-- 1. FORMULÁRIO DE CADASTRO / ALTERAÇÃO -->
+            <div class="card card-supabase p-4 mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0" id="tituloFormulario">Nova Receita</h5>
+                    <button type="button" id="btnCancelarEdicao" class="btn btn-sm btn-outline-secondary d-none">Cancelar Edição</button>
                 </div>
-            </div>
 
-            <div class="row g-4">
-                <!-- Formulário Lateral de Inclusão / Edição -->
-                <div class="col-lg-4">
-                    <div class="card border-0 shadow-sm p-4 bg-white">
-                        <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h5 id="tituloFormulario" class="fw-bold text-success mb-0">Nova Receita</h5>
-                            <button type="button" id="btnCancelarEdicao"
-                                class="btn btn-sm btn-outline-secondary d-none">Cancelar Edição</button>
+                <div id="mensagemAlerta" class="alert d-none small" role="alert"></div>
+
+                <form id="formReceber">
+                    <input type="hidden" id="lancamentoId">
+                    <div class="row g-3">
+                        <div class="col-md-5">
+                            <label for="descricao" class="form-label small fw-bold text-muted">Descrição da Receita</label>
+                            <input type="text" id="descricao" class="form-control" placeholder="Ex: Salário, Venda de Serviço..." required>
                         </div>
-                        <form id="formReceber">
-                            <input type="hidden" id="lancamentoId">
-                            <div class="mb-3">
-                                <label for="descricao" class="form-label">Descrição da Receita</label>
-                                <input type="text" id="descricao" class="form-control"
-                                    placeholder="Ex: Salário, Venda, Rendimentos" required>
-                            </div>
-                            <div class="mb-3">
-                                <label for="valor" class="form-label">Valor (R$)</label>
-                                <input type="number" step="0.01" id="valor" class="form-control" placeholder="0.00"
-                                    required>
-                            </div>
-                            <div class="mb-3">
-                                <label for="dataVencimento" class="form-label">Data de Recebimento</label>
-                                <input type="date" id="dataVencimento" class="form-control" required>
-                            </div>
-                            <div class="mb-3">
-                                <label for="selectConta" class="form-label">Depositar em Qual Conta?</label>
-                                <select id="selectConta" class="form-control" required>
-                                    <option value="">Carregando suas contas...</option>
-                                </select>
-                            </div>
-                            <div class="mb-3">
-                                <label for="selectCentroCusto" class="form-label">Centro de Custo / Destinação</label>
-                                <select id="selectCentroCusto" class="form-control">
-                                    <option value="">Carregando centros de custo...</option>
-                                </select>
-                            </div>
-                            <div class="mb-3">
-                                <label for="selectCategoria" class="form-label">Categoria do Lançamento</label>
-                                <select id="selectCategoria" class="form-control" required>
-                                    <option value="">Carregando categorias...</option>
-                                </select>
-                            </div>
+                        <div class="col-md-3">
+                            <label for="valor" class="form-label small fw-bold text-muted">Valor (R$)</label>
+                            <input type="number" step="0.01" min="0.01" id="valor" class="form-control" placeholder="0,00" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="dataVencimento" class="form-label small fw-bold text-muted">Data de Recebimento</label>
+                            <input type="date" id="dataVencimento" class="form-control" required>
+                        </div>
 
-                            <!-- BLOCO DE REPLICAÇÃO / PARCELAMENTO -->
-                            <div class="col-12 mt-2">
-                                <div class="form-check form-switch">
-                                    <input class="form-check-input" type="checkbox" id="checkReplicar">
-                                    <label class="form-check-label fw-semibold" for="checkReplicar">
-                                        🔁 Replicar este lançamento (mensal / parcelas)
-                                    </label>
-                                </div>
-                                <div id="boxOpcoesReplicar" class="border rounded p-3 mt-2 bg-light d-none">
-                                    <div class="row g-2 align-items-center">
-                                        <div class="col-md-4">
-                                            <label for="qtdParcelas" class="form-label small fw-bold mb-1">Quantidade de
-                                                vezes (meses):</label>
-                                            <input type="number" id="qtdParcelas" class="form-control form-control-sm"
-                                                min="2" max="60" value="12">
+                        <div class="col-md-4">
+                            <label for="selectConta" class="form-label small fw-bold text-muted">Depositar em Qual Conta?</label>
+                            <select id="selectConta" class="form-select" required>
+                                <option value="">Carregando suas contas...</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="selectCentroCusto" class="form-label small fw-bold text-muted">Centro de Custo / Destinação</label>
+                            <select id="selectCentroCusto" class="form-select">
+                                <option value="">Carregando centros de custo...</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="selectCategoria" class="form-label small fw-bold text-muted">Categoria do Lançamento</label>
+                            <select id="selectCategoria" class="form-select" required>
+                                <option value="">Carregando categorias...</option>
+                            </select>
+                        </div>
+
+                        <!-- BLOCO DE REPLICAÇÃO / PARCELAMENTO -->
+                        <div class="col-12 mt-2" id="blocoReplicarWrapper">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="checkReplicar">
+                                <label class="form-check-label fw-semibold" for="checkReplicar">
+                                    🔁 Replicar este lançamento (mensal / parcelas)
+                                </label>
+                            </div>
+                            <div id="boxOpcoesReplicar" class="border rounded p-3 mt-2 bg-light d-none">
+                                <div class="row g-2 align-items-center">
+                                    <div class="col-md-4">
+                                        <label for="qtdParcelas" class="form-label small fw-bold mb-1">Quantidade de vezes (meses):</label>
+                                        <input type="number" id="qtdParcelas" class="form-control form-control-sm" min="2" max="60" value="12">
+                                    </div>
+                                    <div class="col-md-8 pt-md-3">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="checkNumerarParcelas" checked>
+                                            <label class="form-check-label small" for="checkNumerarParcelas">
+                                                Acrescentar numeração na descrição (ex: <strong>(1/12)</strong>, <strong>(2/12)</strong>...)
+                                            </label>
                                         </div>
-                                        <div class="col-md-8 pt-md-3">
-                                            <div class="form-check">
-                                                <input class="form-check-input" type="checkbox"
-                                                    id="checkNumerarParcelas" checked>
-                                                <label class="form-check-label small" for="checkNumerarParcelas">
-                                                    Acrescentar numeração na descrição (ex: <strong>(1/12)</strong>,
-                                                    <strong>(2/12)</strong>...)
-                                                </label>
-                                            </div>
-                                            <small class="text-muted d-block mt-1">O valor informado será repetido
-                                                mensalmente a partir da data de vencimento.</small>
-                                        </div>
+                                        <small class="text-muted d-block mt-1">O valor informado será repetido mensalmente a partir da data de vencimento.</small>
                                     </div>
                                 </div>
                             </div>
+                        </div>
 
-                            <div id="boxCheckRecebido" class="mb-3 form-check form-switch">
+                        <div class="col-12 d-flex flex-wrap justify-content-between align-items-center pt-2">
+                            <div class="form-check form-switch" id="boxCheckRecebido">
                                 <input class="form-check-input" type="checkbox" id="recebido">
-                                <label class="form-check-label fw-bold text-success" for="recebido">Marcar como RECEBIDA
-                                    (Liquidar agora)</label>
+                                <label class="form-check-label small fw-bold text-dark" for="recebido">Marcar como RECEBIDA (Liquidar agora)</label>
                             </div>
-                            <div id="mensagemAlerta" class="alert d-none small" role="alert"></div>
-                            <button type="submit" id="btnSalvarReceber"
-                                class="btn btn-success w-100 fw-bold py-2 mt-2">Salvar Receita</button>
-                        </form>
-                    </div>
-                </div>
-                <!-- Coluna Direita: Filtros + Tabela de Histórico -->
-                <div class="col-lg-8">
-                    <!-- Painel de Filtros Avançados -->
-                    <div class="card border-0 shadow-sm p-3 bg-white mb-4">
-                        <h6 class="fw-bold text-secondary mb-3">🔍 Filtrar Lançamentos</h6>
-                        <div class="row g-2 align-items-end">
-                            <div class="col-md-3 col-6">
-                                <label for="filtroDataInicio" class="form-label small text-muted mb-1">Data
-                                    Inicial</label>
-                                <input type="date" id="filtroDataInicio" class="form-control form-control-sm">
-                            </div>
-                            <div class="col-md-3 col-6">
-                                <label for="filtroDataFim" class="form-label small text-muted mb-1">Data Final</label>
-                                <input type="date" id="filtroDataFim" class="form-control form-control-sm">
-                            </div>
-                            <div class="col-md-3 col-6">
-                                <label for="filtroConta" class="form-label small text-muted mb-1">Conta de
-                                    Entrada</label>
-                                <select id="filtroConta" class="form-select form-select-sm">
-                                    <option value="">Todas</option>
-                                </select>
-                            </div>
-                            <div class="col-md-3 col-6">
-                                <label for="filtroCentroCusto" class="form-label small text-muted mb-1">Centro de
-                                    Custo</label>
-                                <select id="filtroCentroCusto" class="form-select form-select-sm">
-                                    <option value="">Todos</option>
-                                </select>
-                            </div>
-
-                            <!-- Segunda Linha Alinhada -->
-                            <div class="col-md-6 col-12 mt-2">
-                                <label for="filtroCategoria" class="form-label small text-muted mb-1">Categoria
-                                    Analítica</label>
-                                <select id="filtroCategoria" class="form-select form-select-sm">
-                                    <option value="">Todas as Analíticas</option>
-                                </select>
-                            </div>
-                            <div class="col-md-3 col-6 mt-2">
-                                <label for="filtroStatus" class="form-label small text-muted mb-1">Status</label>
-                                <select id="filtroStatus" class="form-select form-select-sm">
-                                    <option value="">Todos</option>
-                                    <option value="ABERTO">A Receber</option>
-                                    <option value="PAGO">Recebidos</option>
-                                </select>
-                            </div>
-                            <div class="col-md-3 col-6 mt-2 d-flex gap-2 justify-content-end">
-                                <button type="button" id="btnLimparFiltros"
-                                    class="btn btn-sm btn-outline-secondary w-100">Limpar</button>
-                                <button type="button" id="btnAplicarFiltros"
-                                    class="btn btn-sm btn-dark w-100">Filtrar</button>
-                            </div>
+                            <button type="submit" id="btnSalvarReceber" class="btn btn-supabase px-4">Salvar Receita</button>
                         </div>
                     </div>
+                </form>
+            </div>
 
-                    <!-- Tabela de Listagem de Receitas -->
-                    <div class="card border-0 shadow-sm p-4 bg-white">
-                        <h5 class="fw-bold text-secondary mb-3">Histórico de Contas a Receber</h5>
-                        <div class="table-responsive">
-                            <table class="table table-hover align-middle">
-                                <thead class="table-light">
-                                    <tr>
-                                        <th>Data</th>
-                                        <th>Descrição</th>
-                                        <th>Conta de Entrada</th>
-                                        <th>Status</th>
-                                        <th class="text-end">Valor</th>
-                                        <th class="text-center">Ações</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="tabelaReceber">
-                                    <tr>
-                                        <td colspan="6" class="text-center text-muted py-4">Carregando lançamentos...
-                                        </td>
-                                    </tr>
-                                </tbody>
-                                <tfoot class="table-light border-top">
-                                    <tr>
-                                        <td colspan="4" class="text-end fw-bold text-secondary">Total a Receber
-                                            (Filtrado):</td>
-                                        <td id="totalReceberAberto" class="text-end fw-bold text-success fs-6">R$ 0,00
-                                        </td>
-                                        <td></td>
-                                    </tr>
-                                </tfoot>
-                            </table>
-                        </div>
+            <!-- 2. BARRA DE FILTROS -->
+            <div class="card card-supabase p-3 mb-4 bg-light border-0">
+                <h6 class="fw-bold text-muted small mb-2">🔍 Filtrar Lançamentos</h6>
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-2">
+                        <label class="form-label small text-muted mb-1">Data Inicial</label>
+                        <input type="date" id="filtroDataInicio" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small text-muted mb-1">Data Final</label>
+                        <input type="date" id="filtroDataFim" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small text-muted mb-1">Conta de Entrada</label>
+                        <select id="filtroConta" class="form-select form-select-sm"><option value="">Todas</option></select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small text-muted mb-1">Centro de Custo</label>
+                        <select id="filtroCentroCusto" class="form-select form-select-sm"><option value="">Todos</option></select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small text-muted mb-1">Categoria Analítica</label>
+                        <select id="filtroCategoria" class="form-select form-select-sm"><option value="">Todas as Analíticas</option></select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small text-muted mb-1">Status</label>
+                        <select id="filtroStatus" class="form-select form-select-sm">
+                            <option value="">Todos</option>
+                            <option value="ABERTO">A Receber</option>
+                            <option value="PAGO">Recebidos</option>
+                        </select>
+                    </div>
+                    <div class="col-12 d-flex justify-content-end gap-2 mt-2">
+                        <button type="button" id="btnLimparFiltros" class="btn btn-outline-secondary btn-sm">Limpar</button>
+                        <button type="button" id="btnAplicarFiltros" class="btn btn-dark btn-sm px-3">Filtrar</button>
                     </div>
                 </div>
             </div>
-        </div>
+            <!-- 3. TABELA DE HISTÓRICO + BARRA DE BAIXA EM LOTE -->
+            <div class="card card-supabase p-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                    <h5 class="fw-bold mb-0">Histórico de Contas a Receber</h5>
+                </div>
+
+                <!-- BARRA DE AÇÃO MASSIVA (Aparece ao selecionar 1 ou mais itens) -->
+                <div id="barraAcaoLote" class="alert alert-success d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 px-3 mb-3 d-none">
+                    <div>
+                        <strong>✅ <span id="qtdSelecionados">0</span> título(s) selecionado(s)</strong>
+                        <span class="mx-2">|</span>
+                        <span>Total: <strong id="valorTotalSelecionados">R$ 0,00</strong></span>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="button" id="btnLimparSelecao" class="btn btn-sm btn-outline-secondary">Limpar Seleção</button>
+                        <button type="button" id="btnAbrirModalBaixaLote" class="btn btn-sm btn-success fw-bold">⚡ Baixar Selecionados</button>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light text-muted small">
+                            <tr>
+                                <th class="text-center" style="width: 38px;">
+                                    <input class="form-check-input" type="checkbox" id="checkSelecionarTodos" title="Selecionar todos a receber">
+                                </th>
+                                <th>Data</th>
+                                <th>Descrição</th>
+                                <th>Conta de Entrada</th>
+                                <th>Status</th>
+                                <th class="text-end">Valor</th>
+                                <th class="text-center">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelaReceber" class="small">
+                            <tr>
+                                <td colspan="7" class="text-center text-muted py-4">Carregando lançamentos...</td>
+                            </tr>
+                        </tbody>
+                        <tfoot class="table-light border-top">
+                            <tr>
+                                <td colspan="5" class="text-end fw-bold text-muted">Total a Receber (Filtrado):</td>
+                                <td class="text-end fw-bold text-success fs-6" id="totalReceberAberto">R$ 0,00</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </main>
     </div>
 
-    <!-- MODAL DE CONFIRMAÇÃO DE RECEBIMENTO COM DATA -->
+    <!-- MODAL DE BAIXA INDIVIDUAL -->
     <div class="modal fade" id="modalBaixa" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow">
-                <div class="modal-header bg-success text-white">
+            <div class="modal-content">
+                <div class="modal-header">
                     <h5 class="modal-title fw-bold">✅ Baixar / Confirmar Recebimento</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
-                        aria-label="Fechar"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
                     <input type="hidden" id="baixaLancamentoId">
-                    <p class="mb-2 text-muted small">Você está confirmando o recebimento do seguinte lançamento:</p>
-                    <div class="p-3 bg-light rounded border mb-3">
-                        <div id="baixaDescricao" class="fw-bold text-dark"></div>
-                        <div id="baixaValor" class="text-success fw-bold"></div>
+                    <p class="small text-muted mb-2">Você está confirmando o recebimento do seguinte lançamento:</p>
+                    <div class="p-2 bg-light rounded border mb-3">
+                        <strong id="baixaDescricao" class="d-block text-dark"></strong>
+                        <span id="baixaValor" class="text-success fw-bold small"></span>
                     </div>
-                    <div class="mb-3">
-                        <label for="baixaDataPagamento" class="form-label fw-bold">Data Efetiva do Recebimento</label>
+                    <div class="mb-2">
+                        <label for="baixaDataPagamento" class="form-label small fw-bold">Data Efetiva do Recebimento</label>
                         <input type="date" id="baixaDataPagamento" class="form-control" required>
-                        <div class="form-text">Sugerida a data prevista. Altere caso tenha recebido antes ou depois.
-                        </div>
+                        <div class="form-text small">Sugerida a data prevista. Altere caso tenha recebido antes ou depois.</div>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="button" id="btnConfirmarBaixaModal" class="btn btn-success fw-bold px-4">Confirmar
-                        Recebimento</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" id="btnConfirmarBaixaModal" class="btn btn-supabase btn-sm px-4">Confirmar Recebimento</button>
                 </div>
             </div>
         </div>
     </div>
 
-    <script src="config.js"></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const token = localStorage.getItem('token_financas');
-            if (!token) { window.location.href = 'index.html'; return; }
+    <!-- MODAL DE BAIXA EM LOTE (MASSIVA) -->
+    <div class="modal fade" id="modalBaixaLote" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">⚡ Baixar Receitas em Lote</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="p-2 bg-light rounded border mb-3">
+                        <strong id="loteResumoQtd" class="d-block text-dark"></strong>
+                        <span id="loteResumoValor" class="text-success fw-bold small"></span>
+                    </div>
 
-            const efetuarLogout = (e) => {
-                if (e) e.preventDefault();
-                localStorage.removeItem('token_financas');
-                window.location.href = 'index.html';
-            };
+                    <label class="form-label small fw-bold d-block mb-2">Qual data de recebimento deseja registrar?</label>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="radio" name="modoDataLote" id="radioDataVencimento" value="VENCIMENTO" checked>
+                        <label class="form-check-label small" for="radioDataVencimento">
+                            Usar a <strong>data prevista</strong> de cada título
+                        </label>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="radio" name="modoDataLote" id="radioDataUnica" value="UNICA">
+                        <label class="form-check-label small" for="radioDataUnica">
+                            Informar uma <strong>data única</strong> para todos os selecionados
+                        </label>
+                    </div>
 
-            document.getElementById('btnSair')?.addEventListener('click', efetuarLogout);
-            document.getElementById('btnSairCelular')?.addEventListener('click', efetuarLogout);
-        });
-    </script>
-    <script src="receber.js"></script>
-    <script src="bootstrap.bundle.min.js"></script>
+                    <div id="boxDataUnicaLote" class="mt-2 d-none">
+                        <label for="loteDataPagamentoUnica" class="form-label small fw-bold">Data Única do Recebimento</label>
+                        <input type="date" id="loteDataPagamentoUnica" class="form-control">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" id="btnConfirmarBaixaLoteModal" class="btn btn-success btn-sm px-4 fw-bold">Confirmar Recebimento em Lote</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://jsdelivr.net"></script>
+    <script src="js/config.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/receber.js"></script>
 </body>
 
 </html>

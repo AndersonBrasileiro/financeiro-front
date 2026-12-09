@@ -6,11 +6,18 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
     }
 
+    let listaDespesasAtual = [];
+
     // Inicializa a tela
     carregarDropdownContas();
     carregarDropdownCategoriasReais();
     carregarDropdownCentros();
     listarLancamentosPagar();
+
+    document.getElementById('checkReplicar')?.addEventListener('change', (e) => {
+        const box = document.getElementById('boxOpcoesReplicar');
+        if (box) box.classList.toggle('d-none', !e.target.checked);
+    });
 
     // 1. CARREGA AS CONTAS EM ORDEM ALFABÉTICA (Formulário + Filtro)
     async function carregarDropdownContas() {
@@ -51,7 +58,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (response.ok) {
                 const categorias = await response.json();
 
-                // Filtra apenas categorias de Custo (DESPESA) que sejam Analíticas (possuem pai)
                 const analiticasDespesa = categorias
                     .filter(cat => {
                         const valorFluxo = cat.fluxo || cat.tipo || 'DESPESA';
@@ -69,7 +75,6 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         } catch (e) { console.error('Erro ao carregar categorias', e); }
     }
-
 
     // 3. CARREGA OS CENTROS DE CUSTO EM ORDEM ALFABÉTICA (Formulário + Filtro)
     async function carregarDropdownCentros() {
@@ -142,7 +147,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             if (response.ok) {
-                exibirAlerta(idEdicao ? 'Despesa alterada com sucesso!' : 'Despesa cadastrada com sucesso!', 'success'); exibirAlerta(
+                exibirAlerta(
                     idEdicao ? 'Despesa alterada com sucesso!'
                         : (replicar ? `${qtdParcelas} despesas provisionadas com sucesso!` : 'Despesa cadastrada com sucesso!'),
                     'success'
@@ -151,15 +156,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 carregarDropdownContas();
                 listarLancamentosPagar();
             } else {
-                const err = await response.json().catch(() => ({}));
-                exibirAlerta(err.message || err.mensagem || 'Operação não permitida pelo servidor.', 'danger');
+                const msg = await extrairMensagemErro(response, 'Operação não permitida pelo servidor.');
+                exibirAlerta(`⚠️ ${msg}`, 'danger');
             }
         } catch (error) {
             console.error(error);
             exibirAlerta('Erro de comunicação com o servidor.', 'danger');
         }
     });
-    // 5. EVENTOS DOS BOTÕES DE FILTRO E CANCELAR EDIÇÃO
+    // 5. EVENTOS DOS BOTÕES DE FILTRO, BAIXA INDIVIDUAL E BAIXA EM LOTE
     document.getElementById('btnAplicarFiltros').addEventListener('click', () => listarLancamentosPagar());
     document.getElementById('btnLimparFiltros').addEventListener('click', () => {
         document.getElementById('filtroDataInicio').value = '';
@@ -172,7 +177,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     document.getElementById('btnCancelarEdicao').addEventListener('click', resetarFormulario);
 
-    // Evento do botão confirmar dentro do Modal de Baixa
+    // Baixa Individual
     document.getElementById('btnConfirmarBaixaModal').addEventListener('click', async () => {
         const id = document.getElementById('baixaLancamentoId').value;
         const dataPagamento = document.getElementById('baixaDataPagamento').value;
@@ -188,8 +193,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
             if (response.ok) {
-                const modalEl = document.getElementById('modalBaixa');
-                const modalInstance = bootstrap.Modal.getInstance(modalEl);
+                const modalInstance = bootstrap.Modal.getInstance(document.getElementById('modalBaixa'));
                 if (modalInstance) modalInstance.hide();
 
                 exibirAlerta('Título baixado com sucesso!', 'success');
@@ -199,14 +203,129 @@ document.addEventListener('DOMContentLoaded', () => {
                 const msg = await extrairMensagemErro(response, 'Falha no servidor.');
                 alert(`⚠️ ${msg}`);
             }
-
         } catch (e) { console.error(e); }
     });
 
+    // Controles da Seleção e Baixa em Lote
+    document.getElementById('checkSelecionarTodos')?.addEventListener('change', (e) => {
+        document.querySelectorAll('.check-item-lote').forEach(cb => {
+            cb.checked = e.target.checked;
+        });
+        atualizarBarraLote();
+    });
+
+    document.getElementById('btnLimparSelecao')?.addEventListener('click', () => {
+        document.querySelectorAll('.check-item-lote').forEach(cb => cb.checked = false);
+        const checkTodos = document.getElementById('checkSelecionarTodos');
+        if (checkTodos) checkTodos.checked = false;
+        atualizarBarraLote();
+    });
+
+    document.querySelectorAll('input[name="modoDataLote"]').forEach(radio => {
+        radio.addEventListener('change', (e) => {
+            const boxUnica = document.getElementById('boxDataUnicaLote');
+            if (boxUnica) boxUnica.classList.toggle('d-none', e.target.value !== 'UNICA');
+        });
+    });
+
+    document.getElementById('btnAbrirModalBaixaLote')?.addEventListener('click', () => {
+        const selecionados = obterItensSelecionados();
+        if (selecionados.length === 0) return;
+
+        const soma = selecionados.reduce((acc, item) => acc + item.valor, 0);
+        document.getElementById('loteResumoQtd').textContent = `${selecionados.length} despesa(s) selecionada(s)`;
+        document.getElementById('loteResumoValor').textContent = `Valor Total: ${formatarMoeda(soma)}`;
+
+        document.getElementById('radioDataVencimento').checked = true;
+        document.getElementById('boxDataUnicaLote').classList.add('d-none');
+        document.getElementById('loteDataPagamentoUnica').value = new Date().toISOString().split('T')[0];
+
+        new bootstrap.Modal(document.getElementById('modalBaixaLote')).show();
+    });
+
+    document.getElementById('btnConfirmarBaixaLoteModal')?.addEventListener('click', async () => {
+        const selecionados = obterItensSelecionados();
+        if (selecionados.length === 0) return;
+
+        const modoData = document.querySelector('input[name="modoDataLote"]:checked')?.value;
+        const dataUnica = document.getElementById('loteDataPagamentoUnica').value;
+
+        if (modoData === 'UNICA' && !dataUnica) {
+            alert('Por favor, informe a data única de pagamento.');
+            return;
+        }
+
+        const ids = selecionados.map(item => item.id);
+        const url = modoData === 'UNICA'
+            ? `${API_BASE_URL}/lancamentos/baixar-lote?dataPagamento=${dataUnica}`
+            : `${API_BASE_URL}/lancamentos/baixar-lote`;
+
+        try {
+            const response = await fetch(url, {
+                method: 'PUT',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(ids)
+            });
+
+            if (response.ok) {
+                const modalInstance = bootstrap.Modal.getInstance(document.getElementById('modalBaixaLote'));
+                if (modalInstance) modalInstance.hide();
+
+                exibirAlerta(`⚡ ${ids.length} despesa(s) baixada(s) em lote com sucesso!`, 'success');
+                carregarDropdownContas();
+                listarLancamentosPagar();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+                const msg = await extrairMensagemErro(response, 'Falha ao processar baixa em lote.');
+                alert(`⚠️ ${msg}`);
+            }
+        } catch (e) {
+            console.error(e);
+            alert('Erro de comunicação com o servidor.');
+        }
+    });
+
+    function obterItensSelecionados() {
+        const idsMarcados = Array.from(document.querySelectorAll('.check-item-lote:checked'))
+            .map(cb => parseInt(cb.dataset.id));
+        return listaDespesasAtual.filter(d => idsMarcados.includes(d.id));
+    }
+
+    function atualizarBarraLote() {
+        const selecionados = obterItensSelecionados();
+        const barra = document.getElementById('barraAcaoLote');
+        if (!barra) return;
+
+        if (selecionados.length === 0) {
+            barra.classList.add('d-none');
+        } else {
+            const soma = selecionados.reduce((acc, item) => acc + item.valor, 0);
+            document.getElementById('qtdSelecionados').textContent = selecionados.length;
+            document.getElementById('valorTotalSelecionados').textContent = formatarMoeda(soma);
+            barra.classList.remove('d-none');
+        }
+
+        const todosChecks = document.querySelectorAll('.check-item-lote');
+        const checkTodos = document.getElementById('checkSelecionarTodos');
+        if (checkTodos) {
+            checkTodos.checked = todosChecks.length > 0 && selecionados.length === todosChecks.length;
+        }
+    }
+
+    function formatarMoeda(valor) {
+        return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valor);
+    }
     // 6. LISTA AS DESPESAS APLICANDO OS FILTROS
     async function listarLancamentosPagar() {
         const tabela = document.getElementById('tabelaPagar');
-        tabela.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">Buscando lançamentos...</td></tr>`;
+        tabela.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">Buscando lançamentos...</td></tr>`;
+
+        const checkTodos = document.getElementById('checkSelecionarTodos');
+        if (checkTodos) checkTodos.checked = false;
+        document.getElementById('barraAcaoLote')?.classList.add('d-none');
 
         const params = new URLSearchParams({ tipo: 'DESPESA' });
 
@@ -240,7 +359,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
 
                 if (!fallbackResp.ok) {
-                    tabela.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-4">Erro ao carregar dados (HTTP ${fallbackResp.status}).</td></tr>`;
+                    tabela.innerHTML = `<tr><td colspan="7" class="text-center text-danger py-4">Erro ao carregar dados (HTTP ${fallbackResp.status}).</td></tr>`;
                     return;
                 }
 
@@ -262,24 +381,24 @@ document.addEventListener('DOMContentLoaded', () => {
                 despesas = despesas.filter(l => l.pago);
             }
 
+            listaDespesasAtual = despesas;
+
             const somaEmAberto = despesas
                 .filter(l => !l.pago)
                 .reduce((acumulador, item) => acumulador + item.valor, 0);
 
             const elTotalAberto = document.getElementById('totalPagarAberto');
             if (elTotalAberto) {
-                elTotalAberto.textContent = new Intl.NumberFormat('pt-BR', {
-                    style: 'currency',
-                    currency: 'BRL'
-                }).format(somaEmAberto);
+                elTotalAberto.textContent = formatarMoeda(somaEmAberto);
             }
 
             tabela.innerHTML = '';
 
             if (despesas.length === 0) {
-                tabela.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">Nenhuma despesa encontrada para os filtros selecionados.</td></tr>`;
+                tabela.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">Nenhuma despesa encontrada para os filtros selecionados.</td></tr>`;
                 return;
             }
+
             despesas.forEach(l => {
                 const statusBadge = l.pago
                     ? `<span class="badge bg-success">Paga</span>${l.dataPagamento ? `<br><small class="text-muted" style="font-size:0.7rem;">em ${new Date(l.dataPagamento).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</small>` : ''}`
@@ -287,6 +406,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 const categoriaNome = l.categoria ? l.categoria.nome : 'N/A';
                 const centroNome = l.centroCusto ? l.centroCusto.nome : 'Padrão';
+
+                const colunaCheck = l.pago
+                    ? `<span class="text-muted">—</span>`
+                    : `<input class="form-check-input check-item-lote" type="checkbox" data-id="${l.id}">`;
 
                 const botoesAcao = l.pago
                     ? `<button class="btn btn-sm btn-outline-warning fw-bold btn-estornar" data-id="${l.id}" title="Estornar baixa">↩️ Estornar</button>`
@@ -300,6 +423,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 const line = document.createElement('tr');
                 line.innerHTML = `
+                    <td class="text-center">${colunaCheck}</td>
                     <td>${new Date(l.dataVencimento).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</td>
                     <td class="fw-bold">
                         ${l.descricao}
@@ -317,18 +441,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
         } catch (e) {
             console.error(e);
-            tabela.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-4">Falha de conexão com a API.</td></tr>`;
+            tabela.innerHTML = `<tr><td colspan="7" class="text-center text-danger py-4">Falha de conexão com a API.</td></tr>`;
         }
     }
-
-    document.getElementById('checkReplicar')?.addEventListener('change', (e) => {
-        const box = document.getElementById('boxOpcoesReplicar');
-        if (box) box.classList.toggle('d-none', !e.target.checked);
-    });
-
-
-    // 7. VINCULA EVENTOS DOS BOTÕES DA TABELA
+    // 7. VINCULA EVENTOS DOS BOTÕES E CHECKBOXES DA TABELA
     function vincularEventosBotoes(despesas) {
+        document.querySelectorAll('.check-item-lote').forEach(cb => {
+            cb.addEventListener('change', atualizarBarraLote);
+        });
+
         document.querySelectorAll('.btn-baixar').forEach(btn => {
             btn.addEventListener('click', () => {
                 const item = despesas.find(d => d.id == btn.dataset.id);
@@ -339,9 +460,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 document.getElementById('baixaValor').textContent = `Valor: R$ ${item.valor.toFixed(2)}`;
                 document.getElementById('baixaDataPagamento').value = item.dataVencimento;
 
-                const modalEl = document.getElementById('modalBaixa');
-                const modal = new bootstrap.Modal(modalEl);
-                modal.show();
+                new bootstrap.Modal(document.getElementById('modalBaixa')).show();
             });
         });
 
@@ -362,7 +481,6 @@ document.addEventListener('DOMContentLoaded', () => {
                         exibirAlerta(`🔒 ${msg}`, 'danger');
                         window.scrollTo({ top: 0, behavior: 'smooth' });
                     }
-
                 } catch (e) {
                     console.error(e);
                     exibirAlerta('Erro de rede ao tentar estornar.', 'danger');
@@ -393,8 +511,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 exibirAlerta('Despesa excluída com sucesso!', 'success');
                 listarLancamentosPagar();
             } else {
-                const err = await response.json().catch(() => ({}));
-                exibirAlerta(err.message || 'Não é permitido excluir este lançamento.', 'danger');
+                const msg = await extrairMensagemErro(response, 'Não é permitido excluir este lançamento.');
+                exibirAlerta(msg, 'danger');
             }
         } catch (e) { console.error(e); }
     }
@@ -412,9 +530,8 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('btnSalvarPagar').textContent = 'Salvar Alterações';
         document.getElementById('btnCancelarEdicao').classList.remove('d-none');
         document.getElementById('boxCheckPago').classList.add('d-none');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
         document.getElementById('checkReplicar')?.closest('.col-12')?.classList.add('d-none');
-
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function resetarFormulario() {
@@ -426,7 +543,6 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('boxCheckPago').classList.remove('d-none');
         document.getElementById('checkReplicar')?.closest('.col-12')?.classList.remove('d-none');
         document.getElementById('boxOpcoesReplicar')?.classList.add('d-none');
-
     }
 
     function exibirAlerta(texto, tipo) {
@@ -446,5 +562,4 @@ document.addEventListener('DOMContentLoaded', () => {
             return texto;
         }
     }
-
 });
