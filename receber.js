@@ -6,8 +6,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
     }
 
-    let listaReceitasAtual = [];
-
     // Inicializa a tela
     carregarDropdownContas();
     carregarDropdownCategoriasReais();
@@ -58,6 +56,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (response.ok) {
                 const categorias = await response.json();
 
+                // Filtra apenas categorias de Receita que sejam Analíticas (possuem pai)
                 const analiticasReceita = categorias
                     .filter(cat => {
                         const valorFluxo = cat.fluxo || cat.tipo || 'DESPESA';
@@ -148,7 +147,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (response.ok) {
                 exibirAlerta(
                     idEdicao ? 'Receita alterada com sucesso!'
-                        : (replicar ? `${qtdParcelas} receitas provisionadas com sucesso!` : 'Receita cadastrada com sucesso!'),
+                    : (replicar ? `${qtdParcelas} receitas provisionadas com sucesso!` : 'Receita cadastrada com sucesso!'),
                     'success'
                 );
                 resetarFormulario();
@@ -163,7 +162,7 @@ document.addEventListener('DOMContentLoaded', () => {
             exibirAlerta('Erro de comunicação com o servidor.', 'danger');
         }
     });
-    // 5. EVENTOS DOS BOTÕES DE FILTRO, BAIXA INDIVIDUAL E BAIXA EM LOTE
+    // 5. EVENTOS DOS BOTÕES DE FILTRO, MODAL E CANCELAR EDIÇÃO
     document.getElementById('btnAplicarFiltros').addEventListener('click', () => listarLancamentosReceber());
     document.getElementById('btnLimparFiltros').addEventListener('click', () => {
         document.getElementById('filtroDataInicio').value = '';
@@ -176,7 +175,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     document.getElementById('btnCancelarEdicao').addEventListener('click', resetarFormulario);
 
-    // Baixa Individual
     document.getElementById('btnConfirmarBaixaModal').addEventListener('click', async () => {
         const id = document.getElementById('baixaLancamentoId').value;
         const dataPagamento = document.getElementById('baixaDataPagamento').value;
@@ -201,129 +199,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 const msg = await extrairMensagemErro(response, 'Falha no servidor.');
                 alert(`⚠️ ${msg}`);
             }
+
         } catch (e) { console.error(e); }
     });
 
-    // Controles da Seleção e Baixa em Lote
-    document.getElementById('checkSelecionarTodos')?.addEventListener('change', (e) => {
-        document.querySelectorAll('.check-item-lote').forEach(cb => {
-            cb.checked = e.target.checked;
-        });
-        atualizarBarraLote();
-    });
-
-    document.getElementById('btnLimparSelecao')?.addEventListener('click', () => {
-        document.querySelectorAll('.check-item-lote').forEach(cb => cb.checked = false);
-        const checkTodos = document.getElementById('checkSelecionarTodos');
-        if (checkTodos) checkTodos.checked = false;
-        atualizarBarraLote();
-    });
-
-    document.querySelectorAll('input[name="modoDataLote"]').forEach(radio => {
-        radio.addEventListener('change', (e) => {
-            const boxUnica = document.getElementById('boxDataUnicaLote');
-            if (boxUnica) boxUnica.classList.toggle('d-none', e.target.value !== 'UNICA');
-        });
-    });
-
-    document.getElementById('btnAbrirModalBaixaLote')?.addEventListener('click', () => {
-        const selecionados = obterItensSelecionados();
-        if (selecionados.length === 0) return;
-
-        const soma = selecionados.reduce((acc, item) => acc + item.valor, 0);
-        document.getElementById('loteResumoQtd').textContent = `${selecionados.length} receita(s) selecionada(s)`;
-        document.getElementById('loteResumoValor').textContent = `Valor Total: ${formatarMoeda(soma)}`;
-
-        document.getElementById('radioDataVencimento').checked = true;
-        document.getElementById('boxDataUnicaLote').classList.add('d-none');
-        document.getElementById('loteDataPagamentoUnica').value = new Date().toISOString().split('T')[0];
-
-        new bootstrap.Modal(document.getElementById('modalBaixaLote')).show();
-    });
-
-    document.getElementById('btnConfirmarBaixaLoteModal')?.addEventListener('click', async () => {
-        const selecionados = obterItensSelecionados();
-        if (selecionados.length === 0) return;
-
-        const modoData = document.querySelector('input[name="modoDataLote"]:checked')?.value;
-        const dataUnica = document.getElementById('loteDataPagamentoUnica').value;
-
-        if (modoData === 'UNICA' && !dataUnica) {
-            alert('Por favor, informe a data única de recebimento.');
-            return;
-        }
-
-        const ids = selecionados.map(item => item.id);
-        const url = modoData === 'UNICA'
-            ? `${API_BASE_URL}/lancamentos/baixar-lote?dataPagamento=${dataUnica}`
-            : `${API_BASE_URL}/lancamentos/baixar-lote`;
-
-        try {
-            const response = await fetch(url, {
-                method: 'PUT',
-                headers: {
-                    'Authorization': `Bearer ${token}`,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(ids)
-            });
-
-            if (response.ok) {
-                const modalInstance = bootstrap.Modal.getInstance(document.getElementById('modalBaixaLote'));
-                if (modalInstance) modalInstance.hide();
-
-                exibirAlerta(`⚡ ${ids.length} receita(s) baixada(s) em lote com sucesso!`, 'success');
-                carregarDropdownContas();
-                listarLancamentosReceber();
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-            } else {
-                const msg = await extrairMensagemErro(response, 'Falha ao processar recebimento em lote.');
-                alert(`⚠️ ${msg}`);
-            }
-        } catch (e) {
-            console.error(e);
-            alert('Erro de comunicação com o servidor.');
-        }
-    });
-
-    function obterItensSelecionados() {
-        const idsMarcados = Array.from(document.querySelectorAll('.check-item-lote:checked'))
-            .map(cb => parseInt(cb.dataset.id));
-        return listaReceitasAtual.filter(r => idsMarcados.includes(r.id));
-    }
-
-    function atualizarBarraLote() {
-        const selecionados = obterItensSelecionados();
-        const barra = document.getElementById('barraAcaoLote');
-        if (!barra) return;
-
-        if (selecionados.length === 0) {
-            barra.classList.add('d-none');
-        } else {
-            const soma = selecionados.reduce((acc, item) => acc + item.valor, 0);
-            document.getElementById('qtdSelecionados').textContent = selecionados.length;
-            document.getElementById('valorTotalSelecionados').textContent = formatarMoeda(soma);
-            barra.classList.remove('d-none');
-        }
-
-        const todosChecks = document.querySelectorAll('.check-item-lote');
-        const checkTodos = document.getElementById('checkSelecionarTodos');
-        if (checkTodos) {
-            checkTodos.checked = todosChecks.length > 0 && selecionados.length === todosChecks.length;
-        }
-    }
-
-    function formatarMoeda(valor) {
-        return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valor);
-    }
     // 6. LISTA AS RECEITAS APLICANDO OS FILTROS + TOTALIZADOR EM ABERTO
     async function listarLancamentosReceber() {
         const tabela = document.getElementById('tabelaReceber');
-        tabela.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">Buscando lançamentos...</td></tr>`;
-
-        const checkTodos = document.getElementById('checkSelecionarTodos');
-        if (checkTodos) checkTodos.checked = false;
-        document.getElementById('barraAcaoLote')?.classList.add('d-none');
+        tabela.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">Buscando lançamentos...</td></tr>`;
 
         const params = new URLSearchParams({ tipo: 'RECEITA' });
         const dataInicio = document.getElementById('filtroDataInicio').value;
@@ -356,7 +239,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
 
                 if (!fallbackResp.ok) {
-                    tabela.innerHTML = `<tr><td colspan="7" class="text-center text-danger py-4">Erro ao carregar dados (HTTP ${fallbackResp.status}).</td></tr>`;
+                    tabela.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-4">Erro ao carregar dados (HTTP ${fallbackResp.status}).</td></tr>`;
                     return;
                 }
 
@@ -378,21 +261,22 @@ document.addEventListener('DOMContentLoaded', () => {
                 receitas = receitas.filter(l => l.pago);
             }
 
-            listaReceitasAtual = receitas;
-
             const somaEmAberto = receitas
                 .filter(l => !l.pago)
                 .reduce((acumulador, item) => acumulador + item.valor, 0);
 
             const elTotalAberto = document.getElementById('totalReceberAberto');
             if (elTotalAberto) {
-                elTotalAberto.textContent = formatarMoeda(somaEmAberto);
+                elTotalAberto.textContent = new Intl.NumberFormat('pt-BR', {
+                    style: 'currency',
+                    currency: 'BRL'
+                }).format(somaEmAberto);
             }
 
             tabela.innerHTML = '';
 
             if (receitas.length === 0) {
-                tabela.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">Nenhuma receita encontrada para os filtros selecionados.</td></tr>`;
+                tabela.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-4">Nenhuma receita encontrada para os filtros selecionados.</td></tr>`;
                 return;
             }
 
@@ -403,10 +287,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 const categoriaNome = l.categoria ? l.categoria.nome : 'N/A';
                 const centroNome = l.centroCusto ? l.centroCusto.nome : 'Padrão';
-
-                const colunaCheck = l.pago
-                    ? `<span class="text-muted">—</span>`
-                    : `<input class="form-check-input check-item-lote" type="checkbox" data-id="${l.id}">`;
 
                 const botoesAcao = l.pago
                     ? `<button class="btn btn-sm btn-outline-warning fw-bold btn-estornar" data-id="${l.id}" title="Estornar recebimento">↩️ Estornar</button>`
@@ -420,7 +300,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 const line = document.createElement('tr');
                 line.innerHTML = `
-                    <td class="text-center">${colunaCheck}</td>
                     <td>${new Date(l.dataVencimento).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</td>
                     <td class="fw-bold">
                         ${l.descricao}
@@ -438,15 +317,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
         } catch (e) {
             console.error(e);
-            tabela.innerHTML = `<tr><td colspan="7" class="text-center text-danger py-4">Falha de conexão com a API.</td></tr>`;
+            tabela.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-4">Falha de conexão com a API.</td></tr>`;
         }
     }
-    // 7. VINCULA EVENTOS DOS BOTÕES E CHECKBOXES DA TABELA
+    // 7. VINCULA EVENTOS DOS BOTÕES DA TABELA
     function vincularEventosBotoes(receitas) {
-        document.querySelectorAll('.check-item-lote').forEach(cb => {
-            cb.addEventListener('change', atualizarBarraLote);
-        });
-
         document.querySelectorAll('.btn-baixar').forEach(btn => {
             btn.addEventListener('click', () => {
                 const item = receitas.find(r => r.id == btn.dataset.id);
