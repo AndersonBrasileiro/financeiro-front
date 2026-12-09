@@ -229,10 +229,31 @@
                     <!-- Tabela de Listagem de Receitas -->
                     <div class="card border-0 shadow-sm p-4 bg-white">
                         <h5 class="fw-bold text-secondary mb-3">Histórico de Contas a Receber</h5>
+
+                        <!-- BARRA DE AÇÃO MASSIVA -->
+                        <div id="barraAcaoLote"
+                            class="alert alert-primary d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 px-3 mb-3 d-none">
+                            <div>
+                                <strong>✅ <span id="qtdSelecionados">0</span> título(s) selecionado(s)</strong>
+                                <span class="mx-2">|</span>
+                                <span>Total: <strong id="valorTotalSelecionados">R$ 0,00</strong></span>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <button type="button" id="btnLimparSelecao"
+                                    class="btn btn-sm btn-outline-secondary">Limpar Seleção</button>
+                                <button type="button" id="btnAbrirModalBaixaLote"
+                                    class="btn btn-sm btn-success fw-bold">⚡ Baixar Selecionados</button>
+                            </div>
+                        </div>
+
                         <div class="table-responsive">
                             <table class="table table-hover align-middle">
                                 <thead class="table-light">
                                     <tr>
+                                        <th class="text-center" style="width: 38px;">
+                                            <input class="form-check-input" type="checkbox" id="checkSelecionarTodos"
+                                                title="Selecionar todos em aberto">
+                                        </th>
                                         <th>Data</th>
                                         <th>Descrição</th>
                                         <th>Conta de Entrada</th>
@@ -243,13 +264,13 @@
                                 </thead>
                                 <tbody id="tabelaReceber">
                                     <tr>
-                                        <td colspan="6" class="text-center text-muted py-4">Carregando lançamentos...
+                                        <td colspan="7" class="text-center text-muted py-4">Carregando lançamentos...
                                         </td>
                                     </tr>
                                 </tbody>
                                 <tfoot class="table-light border-top">
                                     <tr>
-                                        <td colspan="4" class="text-end fw-bold text-secondary">Total a Receber
+                                        <td colspan="5" class="text-end fw-bold text-secondary">Total a Receber
                                             (Filtrado):</td>
                                         <td id="totalReceberAberto" class="text-end fw-bold text-success fs-6">R$ 0,00
                                         </td>
@@ -295,6 +316,54 @@
             </div>
         </div>
     </div>
+
+    <!-- MODAL DE BAIXA EM LOTE -->
+    <div class="modal fade" id="modalBaixaLote" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">⚡ Baixar Receitas em Lote</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="p-2 bg-light rounded border mb-3">
+                        <strong id="loteResumoQtd" class="d-block text-dark"></strong>
+                        <span id="loteResumoValor" class="text-success fw-bold small"></span>
+                    </div>
+
+                    <label class="form-label small fw-bold d-block mb-2">Qual data de recebimento deseja
+                        registrar?</label>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="radio" name="modoDataLote" id="radioDataVencimento"
+                            value="VENCIMENTO" checked>
+                        <label class="form-check-label small" for="radioDataVencimento">
+                            Usar a <strong>data de vencimento</strong> de cada título
+                        </label>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="radio" name="modoDataLote" id="radioDataUnica"
+                            value="UNICA">
+                        <label class="form-check-label small" for="radioDataUnica">
+                            Informar uma <strong>data única</strong> para todos os selecionados
+                        </label>
+                    </div>
+
+                    <div id="boxDataUnicaLote" class="mt-2 d-none">
+                        <label for="loteDataPagamentoUnica" class="form-label small fw-bold">Data Única do
+                            Recebimento</label>
+                        <input type="date" id="loteDataPagamentoUnica" class="form-control">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary btn-sm"
+                        data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" id="btnConfirmarBaixaLoteModal"
+                        class="btn btn-success btn-sm px-4 fw-bold">Confirmar Baixa em Lote</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
 
     <script src="config.js"></script>
     <script>
