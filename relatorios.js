@@ -258,3 +258,232 @@ document.addEventListener('DOMContentLoaded', () => {
         alerta.classList.remove('d-none');
     }
 });
+
+    // =========================================================================
+    // MÓDULO 2: FLUXO DE CAIXA (DIÁRIO E MENSAL)
+    // =========================================================================
+    let contasSistema = [];
+    let todosLancamentosCache = [];
+    let fluxoJaInicializado = false;
+    const periodosFluxoExpandidos = new Set();
+
+    document.getElementById('fcDataInicio').value = primeiroDia;
+    document.getElementById('fcDataFim').value = ultimoDia;
+
+    document.getElementById('tab-fluxo-btn')?.addEventListener('shown.bs.tab', () => {
+        if (!fluxoJaInicializado) {
+            fluxoJaInicializado = true;
+            carregarDadosFluxoCaixa();
+        }
+    });
+
+    document.getElementById('btnGerarFluxo')?.addEventListener('click', carregarDadosFluxoCaixa);
+    document.getElementById('fcCheckAnalitico')?.addEventListener('change', () => {
+        periodosFluxoExpandidos.clear();
+        renderizarFluxoCaixa();
+    });
+
+    document.querySelectorAll('input[name="fcPeriodicidade"]').forEach(radio => {
+        radio.addEventListener('change', () => {
+            periodosFluxoExpandidos.clear();
+            renderizarFluxoCaixa();
+        });
+    });
+
+    async function carregarDadosFluxoCaixa() {
+        const tbody = document.getElementById('tabelaFluxoCaixa');
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-4">Calculando fluxo de caixa...</td></tr>`;
+
+        try {
+            const [respContas, respLanc] = await Promise.all([
+                fetch(`${API_BASE_URL}/contas`, { headers: { 'Authorization': `Bearer ${token}` } }),
+                fetch(`${API_BASE_URL}/lancamentos`, { headers: { 'Authorization': `Bearer ${token}` } })
+            ]);
+
+            if (!respContas.ok || !respLanc.ok) {
+                exibirAlerta('Erro ao carregar dados para o Fluxo de Caixa.', 'danger');
+                return;
+            }
+
+            contasSistema = await respContas.json();
+            todosLancamentosCache = await respLanc.json();
+
+            // Preenche seletor de contas mantendo a seleção atual
+            const selectConta = document.getElementById('fcConta');
+            const valorAtual = selectConta.value;
+            selectConta.innerHTML = `<option value="TODAS">Todas as Contas (Consolidado)</option>`;
+            contasSistema.forEach(c => {
+                selectConta.innerHTML += `<option value="${c.id}">🏦 ${c.nome}</option>`;
+            });
+            if (valorAtual) selectConta.value = valorAtual;
+
+            periodosFluxoExpandidos.clear();
+            renderizarFluxoCaixa();
+
+        } catch (e) {
+            console.error(e);
+            exibirAlerta('Falha de comunicação ao gerar Fluxo de Caixa.', 'danger');
+        }
+    }
+    function renderizarFluxoCaixa() {
+        const contaId = document.getElementById('fcConta').value;
+        const dataInicio = document.getElementById('fcDataInicio').value;
+        const dataFim = document.getElementById('fcDataFim').value;
+        const regime = document.getElementById('fcRegime').value;
+        const periodicidade = document.querySelector('input[name="fcPeriodicidade"]:checked')?.value || 'DIARIO';
+        const isAnalitico = document.getElementById('fcCheckAnalitico').checked;
+
+        // 1. Filtra contas selecionadas e calcula Saldo Atual Real
+        const contasFiltradas = contaId === 'TODAS'
+            ? contasSistema
+            : contasSistema.filter(c => String(c.id) === String(contaId));
+
+        const saldoAtualReal = contasFiltradas.reduce((acc, c) => acc + (c.saldoAtual || 0), 0);
+
+        // 2. Filtra lançamentos da(s) conta(s)
+        const lancDaConta = todosLancamentosCache.filter(l => {
+            if (contaId !== 'TODAS' && (!l.conta || String(l.conta.id) !== String(contaId))) return false;
+            return true;
+        });
+
+        // 3. Reconstitui Saldo Inicial na Data Inicial (desfazendo baixas realizadas >= dataInicio)
+        let saldoAnterior = saldoAtualReal;
+        if (dataInicio) {
+            lancDaConta.forEach(l => {
+                if (l.pago) {
+                    const dtEfetiva = l.dataPagamento || l.dataVencimento;
+                    if (dtEfetiva >= dataInicio) {
+                        saldoAnterior += (l.tipoLancamento === 'RECEITA' ? -l.valor : l.valor);
+                    }
+                }
+            });
+        }
+
+        // 4. Filtra lançamentos dentro do período e regime escolhidos
+        const movsPeriodo = lancDaConta.filter(l => {
+            if (regime === 'REALIZADO' && !l.pago) return false;
+            if (regime === 'ABERTO' && l.pago) return false;
+
+            const dtRef = (l.pago && l.dataPagamento) ? l.dataPagamento : l.dataVencimento;
+            if (dataInicio && dtRef < dataInicio) return false;
+            if (dataFim && dtRef > dataFim) return false;
+            return true;
+        });
+
+        // 5. Agrupa por Dia (YYYY-MM-DD) ou Mês (YYYY-MM)
+        const mapa = new Map();
+        movsPeriodo.forEach(l => {
+            const dtRef = (l.pago && l.dataPagamento) ? l.dataPagamento : l.dataVencimento;
+            const chave = periodicidade === 'MENSAL' ? dtRef.substring(0, 7) : dtRef;
+
+            if (!mapa.has(chave)) {
+                mapa.set(chave, { chave, entradas: 0, saidas: 0, itens: [] });
+            }
+            const grupo = mapa.get(chave);
+            if (l.tipoLancamento === 'RECEITA') {
+                grupo.entradas += l.valor;
+            } else {
+                grupo.saidas += l.valor;
+            }
+            grupo.itens.push(l);
+        });
+
+        const periodosOrdenados = Array.from(mapa.values()).sort((a, b) => a.chave.localeCompare(b.chave));
+        const tbody = document.getElementById('tabelaFluxoCaixa');
+        tbody.innerHTML = '';
+
+        // Linha de Saldo Anterior
+        const trInicial = document.createElement('tr');
+        trInicial.className = 'table-secondary fw-bold';
+        trInicial.innerHTML = `
+            <td colspan="4">💰 SALDO ANTERIOR (EM ${dataInicio ? new Date(dataInicio).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : 'INÍCIO'})</td>
+            <td class="text-end ${saldoAnterior >= 0 ? 'text-dark' : 'text-danger'} text-nowrap">${formatarMoeda(saldoAnterior)}</td>
+        `;
+        tbody.appendChild(trInicial);
+
+        let saldoAcumulado = saldoAnterior;
+        let totalEntradas = 0;
+        let totalSaidas = 0;
+
+        if (periodosOrdenados.length === 0) {
+            tbody.innerHTML += `<tr><td colspan="5" class="text-center text-muted py-4">Nenhuma movimentação encontrada para o filtro selecionado.</td></tr>`;
+        } else {
+            periodosOrdenados.forEach(p => {
+                const saldoPeriodo = p.entradas - p.saidas;
+                saldoAcumulado += saldoPeriodo;
+                totalEntradas += p.entradas;
+                totalSaidas += p.saidas;
+
+                const estaExpandido = isAnalitico || periodosFluxoExpandidos.has(p.chave);
+                const iconeSeta = estaExpandido ? '▾' : '▸';
+                const labelPeriodo = formatarLabelPeriodoFluxo(p.chave, periodicidade);
+
+                const tr = document.createElement('tr');
+                tr.style.cursor = 'pointer';
+                tr.innerHTML = `
+                    <td class="fw-bold text-dark"><span class="me-2 text-primary">${iconeSeta}</span>${labelPeriodo}</td>
+                    <td class="text-end text-success text-nowrap">${p.entradas > 0 ? formatarMoeda(p.entradas) : '—'}</td>
+                    <td class="text-end text-danger text-nowrap">${p.saidas > 0 ? formatarMoeda(p.saidas) : '—'}</td>
+                    <td class="text-end fw-semibold ${saldoPeriodo >= 0 ? 'text-primary' : 'text-danger'} text-nowrap">${formatarMoeda(saldoPeriodo)}</td>
+                    <td class="text-end fw-bold ${saldoAcumulado >= 0 ? 'text-dark' : 'text-danger bg-danger-subtle'} text-nowrap">${formatarMoeda(saldoAcumulado)}</td>
+                `;
+
+                tr.addEventListener('click', () => {
+                    if (isAnalitico) return;
+                    if (periodosFluxoExpandidos.has(p.chave)) {
+                        periodosFluxoExpandidos.delete(p.chave);
+                    } else {
+                        periodosFluxoExpandidos.add(p.chave);
+                    }
+                    renderizarFluxoCaixa();
+                });
+
+                tbody.appendChild(tr);
+
+                if (estaExpandido) {
+                    p.itens.forEach(item => {
+                        const isRec = item.tipoLancamento === 'RECEITA';
+                        const statusTag = item.pago
+                            ? '<span class="badge bg-success-subtle text-success border border-success-subtle ms-1">Realizado</span>'
+                            : '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle ms-1">Previsto</span>';
+                        const nomeConta = item.conta ? item.conta.nome : 'N/A';
+
+                        const trItem = document.createElement('tr');
+                        trItem.className = 'table-light';
+                        trItem.innerHTML = `
+                            <td class="ps-4 small">
+                                <span class="text-dark fw-semibold">${item.descricao}</span>
+                                <span class="text-muted ms-1" style="font-size:0.75rem;">(🏦 ${nomeConta})</span>
+                                ${statusTag}
+                            </td>
+                            <td class="text-end small text-success text-nowrap">${isRec ? formatarMoeda(item.valor) : ''}</td>
+                            <td class="text-end small text-danger text-nowrap">${!isRec ? formatarMoeda(item.valor) : ''}</td>
+                            <td colspan="2"></td>
+                        `;
+                        tbody.appendChild(trItem);
+                    });
+                }
+            });
+        }
+
+        const resultadoTotal = totalEntradas - totalSaidas;
+        document.getElementById('fcFooterEntradas').textContent = formatarMoeda(totalEntradas);
+        document.getElementById('fcFooterSaidas').textContent = formatarMoeda(totalSaidas);
+
+        const elRes = document.getElementById('fcFooterResultado');
+        elRes.textContent = formatarMoeda(resultadoTotal);
+        elRes.className = `text-end fw-bold ${resultadoTotal >= 0 ? 'text-primary' : 'text-danger'} text-nowrap`;
+
+        const elFinal = document.getElementById('fcFooterSaldoFinal');
+        elFinal.textContent = formatarMoeda(saldoAcumulado);
+        elFinal.className = `text-end fw-bold ${saldoAcumulado >= 0 ? 'text-dark' : 'text-danger'} text-nowrap`;
+    }
+
+    function formatarLabelPeriodoFluxo(chave, periodicidade) {
+        if (periodicidade === 'MENSAL') {
+            const [ano, mes] = chave.split('-');
+            const meses = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+            return `${meses[parseInt(mes, 10) - 1]}/${ano}`;
+        }
+        return new Date(chave).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
+    }

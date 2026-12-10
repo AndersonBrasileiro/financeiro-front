@@ -108,9 +108,9 @@
         <div class="container-fluid">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <div>
-                    <h2 class="fw-bold text-dark mb-1">📈 Relatório: Pagamentos vs. Recebimentos</h2>
-                    <p class="text-muted small mb-0">Análise consolidada e analítica por Centro de Custo/Receita, Conta
-                        ou Categoria.</p>
+                    <h2 class="fw-bold text-dark mb-1">📈 Relatórios Gerenciais</h2>
+                    <p class="text-muted small mb-0">Análises consolidadas, composições analíticas e projeção de fluxo
+                        de caixa.</p>
                 </div>
                 <button type="button" id="btnImprimirRelatorio" class="btn btn-outline-dark btn-sm no-print">
                     🖨️ Imprimir / Salvar PDF
@@ -119,166 +119,291 @@
 
             <div id="mensagemAlerta" class="alert d-none small no-print" role="alert"></div>
 
-            <!-- FILTROS E CONTROLES DE VISUALIZAÇÃO -->
-            <div class="card border-0 shadow-sm p-3 bg-white mb-4 no-print">
-                <div class="row g-2 align-items-end">
-                    <div class="col-md-3 col-6">
-                        <label for="relDataInicio" class="form-label small fw-bold text-secondary mb-1">Data
-                            Inicial</label>
-                        <input type="date" id="relDataInicio" class="form-control form-control-sm">
-                    </div>
-                    <div class="col-md-3 col-6">
-                        <label for="relDataFim" class="form-label small fw-bold text-secondary mb-1">Data Final</label>
-                        <input type="date" id="relDataFim" class="form-control form-control-sm">
-                    </div>
-                    <div class="col-md-4 col-12">
-                        <label for="relRegime" class="form-label small fw-bold text-secondary mb-1">Considerar
-                            Títulos</label>
-                        <select id="relRegime" class="form-select form-select-sm">
-                            <option value="REALIZADO" selected>Apenas Realizados (Pagos/Recebidos)</option>
-                            <option value="ABERTO">Apenas Em Aberto (Previstos)</option>
-                            <option value="TODOS">Todos (Realizados + Previstos)</option>
-                        </select>
-                    </div>
-                    <div class="col-md-2 col-12 d-grid">
-                        <button type="button" id="btnGerarRelatorio" class="btn btn-dark btn-sm fw-bold">
-                            📊 Gerar
-                        </button>
-                    </div>
-                </div>
+            <!-- ABAS DE NAVEGAÇÃO ENTRE OS RELATÓRIOS -->
+            <ul class="nav nav-tabs mb-4 no-print" id="abasRelatorios" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active fw-bold" id="tab-pagrec-btn" data-bs-toggle="tab"
+                        data-bs-target="#pane-pagrec" type="button" role="tab">
+                        📊 Pagamentos vs. Recebimentos
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link fw-bold" id="tab-fluxo-btn" data-bs-toggle="tab"
+                        data-bs-target="#pane-fluxo" type="button" role="tab">
+                        🌊 Fluxo de Caixa (Previsto x Realizado)
+                    </button>
+                </li>
+            </ul>
 
-                <hr class="my-3">
+            <div class="tab-content" id="conteudoAbasRelatorios">
 
-                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
-                    <div>
-                        <span class="small fw-bold text-muted d-block mb-1">Agrupar (Quebra) por:</span>
-                        <div class="btn-group btn-group-sm" role="group">
-                            <input type="radio" class="btn-check" name="tipoQuebra" id="quebraCentro" value="CENTRO"
-                                checked>
-                            <label class="btn btn-outline-primary" for="quebraCentro">🏢 Centro de Custo /
-                                Receita</label>
+                <!-- ABA 1: PAGAMENTOS VS RECEBIMENTOS -->
+                <div class="tab-pane fade show active" id="pane-pagrec" role="tabpanel">
+                    <div class="card border-0 shadow-sm p-3 bg-white mb-4 no-print">
+                        <div class="row g-2 align-items-end">
+                            <div class="col-md-3 col-6">
+                                <label for="relDataInicio" class="form-label small fw-bold text-secondary mb-1">Data
+                                    Inicial</label>
+                                <input type="date" id="relDataInicio" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-md-3 col-6">
+                                <label for="relDataFim" class="form-label small fw-bold text-secondary mb-1">Data
+                                    Final</label>
+                                <input type="date" id="relDataFim" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-md-4 col-12">
+                                <label for="relRegime" class="form-label small fw-bold text-secondary mb-1">Considerar
+                                    Títulos</label>
+                                <select id="relRegime" class="form-select form-select-sm">
+                                    <option value="REALIZADO" selected>Apenas Realizados (Pagos/Recebidos)</option>
+                                    <option value="ABERTO">Apenas Em Aberto (Previstos)</option>
+                                    <option value="TODOS">Todos (Realizados + Previstos)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2 col-12 d-grid">
+                                <button type="button" id="btnGerarRelatorio" class="btn btn-dark btn-sm fw-bold">
+                                    📊 Gerar
+                                </button>
+                            </div>
+                        </div>
 
-                            <input type="radio" class="btn-check" name="tipoQuebra" id="quebraConta" value="CONTA">
-                            <label class="btn btn-outline-primary" for="quebraConta">🏦 Conta Bancária</label>
+                        <hr class="my-3">
 
-                            <input type="radio" class="btn-check" name="tipoQuebra" id="quebraCategoria"
-                                value="CATEGORIA">
-                            <label class="btn btn-outline-primary" for="quebraCategoria">📁 Categoria</label>
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                            <div>
+                                <span class="small fw-bold text-muted d-block mb-1">Agrupar (Quebra) por:</span>
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <input type="radio" class="btn-check" name="tipoQuebra" id="quebraCentro"
+                                        value="CENTRO" checked>
+                                    <label class="btn btn-outline-primary" for="quebraCentro">🏢 Centro de Custo /
+                                        Receita</label>
+
+                                    <input type="radio" class="btn-check" name="tipoQuebra" id="quebraConta"
+                                        value="CONTA">
+                                    <label class="btn btn-outline-primary" for="quebraConta">🏦 Conta Bancária</label>
+
+                                    <input type="radio" class="btn-check" name="tipoQuebra" id="quebraCategoria"
+                                        value="CATEGORIA">
+                                    <label class="btn btn-outline-primary" for="quebraCategoria">📁 Categoria</label>
+                                </div>
+                            </div>
+
+                            <div>
+                                <span class="small fw-bold text-muted d-block mb-1">Nível de Detalhamento:</span>
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <input type="radio" class="btn-check" name="nivelDetalhe" id="nivelSintetico"
+                                        value="SINTETICO" checked>
+                                    <label class="btn btn-outline-secondary" for="nivelSintetico">📋 Sintético
+                                        (Resumido)</label>
+
+                                    <input type="radio" class="btn-check" name="nivelDetalhe" id="nivelAnalitico"
+                                        value="ANALITICO">
+                                    <label class="btn btn-outline-secondary" for="nivelAnalitico">🔍 Analítico
+                                        (Composição)</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="cabecalhoPeriodoRelatorio" class="text-muted small mb-3"></div>
+
+                    <div id="rowCardsResumo" class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <div class="card shadow-sm border-0 border-start border-success border-4 h-100">
+                                <div class="card-body py-3">
+                                    <small class="text-muted fw-bold text-uppercase">Total Recebimentos</small>
+                                    <h4 id="cardTotalRecebimentos" class="fw-bold text-success mb-0 mt-1">R$ 0,00</h4>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card shadow-sm border-0 border-start border-danger border-4 h-100">
+                                <div class="card-body py-3">
+                                    <small class="text-muted fw-bold text-uppercase">Total Pagamentos</small>
+                                    <h4 id="cardTotalPagamentos" class="fw-bold text-danger mb-0 mt-1">R$ 0,00</h4>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card shadow-sm border-0 border-start border-primary border-4 h-100">
+                                <div class="card-body py-3">
+                                    <small class="text-muted fw-bold text-uppercase">Resultado Líquido</small>
+                                    <h4 id="cardSaldoLiquido" class="fw-bold text-primary mb-0 mt-1">R$ 0,00</h4>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
-                    <div>
-                        <span class="small fw-bold text-muted d-block mb-1">Nível de Detalhamento:</span>
-                        <div class="btn-group btn-group-sm" role="group">
-                            <input type="radio" class="btn-check" name="nivelDetalhe" id="nivelSintetico"
-                                value="SINTETICO" checked>
-                            <label class="btn btn-outline-secondary" for="nivelSintetico">📋 Sintético </label>
+                    <!-- RECEBIMENTOS -->
+                    <div class="card shadow-sm border-0 mb-4">
+                        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                            <h6 class="fw-bold text-success mb-0">💵 Recebimentos — Agrupado por <span
+                                    class="labelQuebraAtual">Centro de Receita</span></h6>
+                            <small class="text-muted no-print">Clique no grupo para expandir/recolher</small>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle mb-0">
+                                    <thead class="table-light small text-muted">
+                                        <tr>
+                                            <th>Agrupamento / Composição</th>
+                                            <th class="text-center text-nowrap" style="width: 90px;">Qtd.</th>
+                                            <th class="text-end text-nowrap" style="width: 95px;">% Part.</th>
+                                            <th class="text-end text-nowrap" style="width: 130px;">Total R$</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tabelaRelRecebimentos"></tbody>
+                                    <tfoot class="table-light fw-bold">
+                                        <tr>
+                                            <td colspan="3" class="text-end">TOTAL RECEBIMENTOS:</td>
+                                            <td id="footerTotalRecebimentos" class="text-end text-success text-nowrap">
+                                                R$ 0,00</td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
 
-                            <input type="radio" class="btn-check" name="nivelDetalhe" id="nivelAnalitico"
-                                value="ANALITICO">
-                            <label class="btn btn-outline-secondary" for="nivelAnalitico">🔍 Analítico </label>
+                    <!-- PAGAMENTOS -->
+                    <div class="card shadow-sm border-0 mb-5">
+                        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                            <h6 class="fw-bold text-danger mb-0">📄 Pagamentos — Agrupado por <span
+                                    class="labelQuebraAtual">Centro de Custo</span></h6>
+                            <small class="text-muted no-print">Clique no grupo para expandir/recolher</small>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle mb-0">
+                                    <thead class="table-light small text-muted">
+                                        <tr>
+                                            <th>Agrupamento / Composição</th>
+                                            <th class="text-center text-nowrap" style="width: 90px;">Qtd.</th>
+                                            <th class="text-end text-nowrap" style="width: 95px;">% Part.</th>
+                                            <th class="text-end text-nowrap" style="width: 130px;">Total R$</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tabelaRelPagamentos"></tbody>
+                                    <tfoot class="table-light fw-bold">
+                                        <tr>
+                                            <td colspan="3" class="text-end">TOTAL PAGAMENTOS:</td>
+                                            <td id="footerTotalPagamentos" class="text-end text-danger text-nowrap">R$
+                                                0,00</td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
                         </div>
                     </div>
                 </div>
+                <!-- ABA 2: FLUXO DE CAIXA (DIÁRIO OU MENSAL) -->
+                <div class="tab-pane fade" id="pane-fluxo" role="tabpanel">
+                    <div class="card border-0 shadow-sm p-3 bg-white mb-4 no-print">
+                        <div class="row g-2 align-items-end">
+                            <div class="col-md-3 col-12">
+                                <label for="fcConta" class="form-label small fw-bold text-secondary mb-1">Conta
+                                    Bancária</label>
+                                <select id="fcConta" class="form-select form-select-sm">
+                                    <option value="TODAS" selected>Todas as Contas (Consolidado)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2 col-6">
+                                <label for="fcDataInicio" class="form-label small fw-bold text-secondary mb-1">Data
+                                    Inicial</label>
+                                <input type="date" id="fcDataInicio" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-md-2 col-6">
+                                <label for="fcDataFim" class="form-label small fw-bold text-secondary mb-1">Data
+                                    Final</label>
+                                <input type="date" id="fcDataFim" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-md-3 col-12">
+                                <label for="fcRegime" class="form-label small fw-bold text-secondary mb-1">Visão dos
+                                    Títulos</label>
+                                <select id="fcRegime" class="form-select form-select-sm">
+                                    <option value="TODOS" selected>Realizado + Previsto (Projeção)</option>
+                                    <option value="REALIZADO">Apenas Realizado (Caixa)</option>
+                                    <option value="ABERTO">Apenas Previsto (Em Aberto)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2 col-12 d-grid">
+                                <button type="button" id="btnGerarFluxo" class="btn btn-dark btn-sm fw-bold">
+                                    🌊 Projetar
+                                </button>
+                            </div>
+                        </div>
+
+                        <hr class="my-3">
+
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                            <div>
+                                <span class="small fw-bold text-muted d-block mb-1">Agrupamento Temporal:</span>
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <input type="radio" class="btn-check" name="fcPeriodicidade" id="fcDiario"
+                                        value="DIARIO" checked>
+                                    <label class="btn btn-outline-primary" for="fcDiario">📅 Diário</label>
+
+                                    <input type="radio" class="btn-check" name="fcPeriodicidade" id="fcMensal"
+                                        value="MENSAL">
+                                    <label class="btn btn-outline-primary" for="fcMensal">🗓️ Mensal</label>
+                                </div>
+                            </div>
+
+                            <div class="form-check form-switch mt-2">
+                                <input class="form-check-input" type="checkbox" id="fcCheckAnalitico">
+                                <label class="form-check-label small fw-bold text-secondary" for="fcCheckAnalitico">
+                                    Exibir composição detalhada dos títulos
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="cabecalhoPeriodoFluxo" class="text-muted small mb-3"></div>
+
+                    <!-- TABELA DO FLUXO DE CAIXA -->
+                    <div class="card shadow-sm border-0 mb-5">
+                        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                            <h6 class="fw-bold text-dark mb-0">🌊 Evolução do Fluxo de Caixa</h6>
+                            <small class="text-muted no-print">Clique na data/mês para expandir os lançamentos</small>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle mb-0">
+                                    <thead class="table-dark small">
+                                        <tr>
+                                            <th>Data / Período</th>
+                                            <th class="text-end text-nowrap" style="width: 130px;">Entradas (+)</th>
+                                            <th class="text-end text-nowrap" style="width: 130px;">Saídas (-)</th>
+                                            <th class="text-end text-nowrap" style="width: 130px;">Saldo Período</th>
+                                            <th class="text-end text-nowrap" style="width: 145px;">Saldo Acumulado</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tabelaFluxoCaixa">
+                                        <tr>
+                                            <td colspan="5" class="text-center text-muted py-4">Clique na aba Fluxo de
+                                                Caixa para carregar.</td>
+                                        </tr>
+                                    </tbody>
+                                    <tfoot class="table-light fw-bold">
+                                        <tr>
+                                            <td class="text-end">TOTAIS DO PERÍODO:</td>
+                                            <td id="fcFooterEntradas" class="text-end text-success text-nowrap">R$ 0,00
+                                            </td>
+                                            <td id="fcFooterSaidas" class="text-end text-danger text-nowrap">R$ 0,00
+                                            </td>
+                                            <td id="fcFooterResultado" class="text-end text-primary text-nowrap">R$ 0,00
+                                            </td>
+                                            <td id="fcFooterSaldoFinal" class="text-end text-dark text-nowrap">R$ 0,00
+                                            </td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
             </div>
-            <div id="cabecalhoPeriodoRelatorio" class="text-muted small mb-3"></div>
 
-            <!-- CARDS DE RESUMO -->
-            <div id="rowCardsResumo" class="row g-3 mb-4">
-                <div class="col-md-4">
-                    <div class="card shadow-sm border-0 border-start border-success border-4 h-100">
-                        <div class="card-body py-3">
-                            <small class="text-muted fw-bold text-uppercase">Total Recebimentos</small>
-                            <h4 id="cardTotalRecebimentos" class="fw-bold text-success mb-0 mt-1">R$ 0,00</h4>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="card shadow-sm border-0 border-start border-danger border-4 h-100">
-                        <div class="card-body py-3">
-                            <small class="text-muted fw-bold text-uppercase">Total Pagamentos</small>
-                            <h4 id="cardTotalPagamentos" class="fw-bold text-danger mb-0 mt-1">R$ 0,00</h4>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="card shadow-sm border-0 border-start border-primary border-4 h-100">
-                        <div class="card-body py-3">
-                            <small class="text-muted fw-bold text-uppercase">Resultado Líquido</small>
-                            <h4 id="cardSaldoLiquido" class="fw-bold text-primary mb-0 mt-1">R$ 0,00</h4>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- BLOCO 1: RECEBIMENTOS -->
-            <div class="card shadow-sm border-0 mb-4">
-                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-                    <h6 class="fw-bold text-success mb-0">💵 Recebimentos — Por <span
-                            class="labelQuebraAtual">Centro de Receita</span></h6>
-                    <small class="text-muted no-print">Clique no grupo para expandir/recolher</small>
-                </div>
-                <div class="card-body p-0">
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
-                            <thead class="table-light small text-muted">
-                                <tr>
-                                    <th>Agrupamento / Composição</th>
-                                    <th class="text-center text-nowrap" style="width: 90px;">Qtd.</th>
-                                    <th class="text-end text-nowrap" style="width: 95px;">% Part.</th>
-                                    <th class="text-end text-nowrap" style="width: 130px;">Total R$</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tabelaRelRecebimentos">
-                                <tr>
-                                    <td colspan="4" class="text-center text-muted py-4">Carregando recebimentos...</td>
-                                </tr>
-                            </tbody>
-                            <tfoot class="table-light fw-bold">
-                                <tr>
-                                    <td colspan="3" class="text-end">TOTAL RECEBIMENTOS:</td>
-                                    <td id="footerTotalRecebimentos" class="text-end text-success text-nowrap">R$ 0,00
-                                    </td>
-                                </tr>
-                            </tfoot>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
-            <!-- BLOCO 2: PAGAMENTOS -->
-            <div class="card shadow-sm border-0 mb-5">
-                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-                    <h6 class="fw-bold text-danger mb-0">📄 Pagamentos — Por <span
-                            class="labelQuebraAtual">Centro de Custo</span></h6>
-                    <small class="text-muted no-print">Clique no grupo para expandir/recolher</small>
-                </div>
-                <div class="card-body p-0">
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
-                            <thead class="table-light small text-muted">
-                                <tr>
-                                    <th>Agrupamento / Composição</th>
-                                    <th class="text-center text-nowrap" style="width: 90px;">Qtd.</th>
-                                    <th class="text-end text-nowrap" style="width: 95px;">% Part.</th>
-                                    <th class="text-end text-nowrap" style="width: 130px;">Total R$</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tabelaRelPagamentos">
-                                <tr>
-                                    <td colspan="4" class="text-center text-muted py-4">Carregando pagamentos...</td>
-                                </tr>
-                            </tbody>
-                            <tfoot class="table-light fw-bold">
-                                <tr>
-                                    <td colspan="3" class="text-end">TOTAL PAGAMENTOS:</td>
-                                    <td id="footerTotalPagamentos" class="text-end text-danger text-nowrap">R$ 0,00</td>
-                                </tr>
-                            </tfoot>
-                        </table>
-                    </div>
-                </div>
-            </div>
         </div>
     </div>
 
