@@ -41,9 +41,9 @@ body {
         overflow-x: hidden;
     }
     
-    /* Barra lateral colapsada por padrão */
+    /* Barra lateral colapsada por padrão (estreita, mostrando apenas ícones) */
     .sidebar-supabase {
-        width: 70px;
+        width: 62px;
         min-height: 100vh;
         background-color: #1e1e1e;
         transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -58,30 +58,44 @@ body {
     
     /* Expansão suave ao passar o mouse (Hover) */
     .sidebar-supabase:hover {
-        width: 260px;
+        width: 255px;
     }
     
-    /* Ajuste da área de conteúdo principal para não sumir debaixo do menu */
+    /* Ajuste da área de conteúdo principal para acompanhar a barra de 62px */
     .content-wrapper {
         flex: 1;
-        margin-left: 70px;
+        margin-left: 62px;
         padding: 30px;
         transition: margin-left 0.3s;
     }
     
-    /* Esconde títulos de seções quando o menu estiver fechado */
+    /* Esconde títulos de seções e textos dos menus quando a barra estiver fechada */
     .sidebar-heading {
         opacity: 0;
         transition: opacity 0.2s;
-        padding: 6px 20px; /* ⬅️ Otimizado de 10px para 6px para economizar altura */
+        padding: 6px 18px;
         font-size: 0.75rem;
         text-transform: uppercase;
         letter-spacing: 0.1rem;
         color: #6c757d;
     }
+
+    .sidebar-supabase .menu-text,
+    .sidebar-supabase > a span {
+        opacity: 0;
+        transition: opacity 0.2s ease;
+    }
     
-    .sidebar-supabase:hover .sidebar-heading {
+    .sidebar-supabase:hover .sidebar-heading,
+    .sidebar-supabase:hover .menu-text,
+    .sidebar-supabase:hover > a span {
         opacity: 1;
+    }
+
+    /* Centraliza o ícone da logo superior quando a barra está recolhida */
+    .sidebar-supabase > a {
+        padding-left: 18px !important;
+        padding-right: 18px !important;
     }
 }
 
@@ -89,9 +103,10 @@ body {
 .nav-sidebar-link {
     display: flex;
     align-items: center;
-    padding: 8px 20px; /* 🌟 COMPACTADO: Reduzido de 12px 22px para economizar espaço vertical */
+    padding: 8px 18px;
     color: #b3b3b3;
     text-decoration: none;
+    border-left: 3px solid transparent;
     transition: all 0.2s;
 }
 
@@ -100,10 +115,18 @@ body {
     color: #3ecf8e; /* Verde assinatura estilo Supabase */
 }
 
+/* Destaque visual para o menu da página atual */
+.nav-sidebar-link.active {
+    background-color: rgba(62, 207, 142, 0.12);
+    color: #ffffff;
+    font-weight: 600;
+    border-left-color: #3ecf8e;
+}
+
 .nav-sidebar-link .menu-icon {
-    font-size: 1.15rem; /* 🌟 COMPACTADO: Levemente menor para um design mais limpo */
-    margin-right: 15px; /* 🌟 COMPACTADO: Aproxima o texto do ícone reduzindo espaço morto */
-    min-width: 25px;
+    font-size: 1.15rem;
+    margin-right: 14px;
+    min-width: 24px;
     text-align: center;
 }
 
