@@ -432,7 +432,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <td class="text-center text-nowrap">${colunaCheck}</td>
                     <td class="text-nowrap small">${new Date(l.dataVencimento).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</td>
                     <td>
-                        <div class="fw-semibold text-dark">${l.descricao}</div>
+                        <div class="fw-bold text-dark">${l.descricao}</div>
                         <small class="text-muted" style="font-size: 0.75rem;">📁 ${categoriaNome} • 🏢 ${centroNome}</small>
                     </td>
                     <td class="text-nowrap"><span class="badge bg-light text-dark border fw-normal">${l.conta ? l.conta.nome : 'N/A'}</span></td>
