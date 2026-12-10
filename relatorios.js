@@ -358,18 +358,32 @@ document.addEventListener('DOMContentLoaded', () => {
             return true;
         });
 
-        // 3. Reconstitui Saldo Inicial na Data Inicial (desfazendo baixas realizadas >= dataInicio)
-        let saldoAnterior = saldoAtualReal;
-        if (dataInicio) {
-            lancDaConta.forEach(l => {
-                if (l.pago) {
-                    const dtEfetiva = l.dataPagamento || l.dataVencimento;
-                    if (dtEfetiva >= dataInicio) {
-                        saldoAnterior += (l.tipoLancamento === 'RECEITA' ? -l.valor : l.valor);
-                    }
+        // 3. Calcula Saldo Inicial exato na Data Inicial usando o histórico do Extrato (/movimentacoes)
+        let saldoAnterior = 0;
+        contasFiltradas.forEach(conta => {
+            const movsDaConta = todasMovimentacoesCache
+                .filter(m => m.conta && String(m.conta.id) === String(conta.id))
+                .sort((a, b) => {
+                    const cmpData = (a.dataMovimentacao || '').localeCompare(b.dataMovimentacao || '');
+                    return cmpData !== 0 ? cmpData : (a.id - b.id);
+                });
+
+            if (movsDaConta.length === 0) {
+                saldoAnterior += (conta.saldoAtual || 0);
+            } else if (!dataInicio) {
+                saldoAnterior += (movsDaConta[0].saldoAnterior ?? 0);
+            } else {
+                const anteriores = movsDaConta.filter(m => m.dataMovimentacao < dataInicio);
+                if (anteriores.length > 0) {
+                    const ultimaAntes = anteriores[anteriores.length - 1];
+                    saldoAnterior += (ultimaAntes.saldoPosterior ?? 0);
+                } else {
+                    // Antes da primeira movimentação da conta: saldo exato anterior à 1ª mov (R$ 0,00 se criada zerada)
+                    saldoAnterior += (movsDaConta[0].saldoAnterior ?? 0);
                 }
-            });
-        }
+            }
+        });
+
 
         // 4. Filtra lançamentos dentro do período e regime escolhidos
         const movsPeriodo = lancDaConta.filter(l => {
@@ -381,6 +395,31 @@ document.addEventListener('DOMContentLoaded', () => {
             if (dataFim && dtRef > dataFim) return false;
             return true;
         });
+
+        // 4.1 Inclui Transferências entre contas (vindas de /movimentacoes sem título vinculado)
+        if (regime !== 'ABERTO' && contaId !== 'TODAS') {
+            todasMovimentacoesCache.forEach(m => {
+                if (contaId !== 'TODAS' && (!m.conta || String(m.conta.id) !== String(contaId))) return;
+
+                const isTransferencia = !m.lancamento && (m.descricao || '').toLowerCase().includes('transfer');
+                if (!isTransferencia) return;
+
+                const dtMov = m.dataMovimentacao;
+                if (dataInicio && dtMov < dataInicio) return;
+                if (dataFim && dtMov > dataFim) return;
+
+                movsPeriodo.push({
+                    descricao: m.descricao || 'Transferência entre contas',
+                    valor: m.valor,
+                    tipoLancamento: m.tipoMovimentacao === 'ENTRADA' ? 'RECEITA' : 'DESPESA',
+                    pago: true,
+                    dataPagamento: dtMov,
+                    dataVencimento: dtMov,
+                    conta: m.conta
+                });
+            });
+        }
+
 
         // 5. Agrupa por Dia (YYYY-MM-DD) ou Mês (YYYY-MM)
         const mapa = new Map();
