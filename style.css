@@ -122,13 +122,55 @@ body {
         padding: 15px;
     }
 }
+
+/* Impressão / PDF: mantém todas as informações com fontes compactas e cards lado a lado */
 @media print {
-    .no-print, .sidebar, .navbar {
+    .no-print, .sidebar-supabase, .navbar {
         display: none !important;
     }
-    .main-content, main {
-        margin: 0 !important;
+
+    .content-wrapper {
+        margin-left: 0 !important;
         padding: 0 !important;
         width: 100% !important;
+    }
+
+    /* Mantém os 3 cards lado a lado no PDF */
+    #rowCardsResumo {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        gap: 8px !important;
+    }
+
+    #rowCardsResumo > .col-md-4 {
+        flex: 1 1 33.333% !important;
+        max-width: 33.333% !important;
+        padding: 0 !important;
+    }
+
+    #rowCardsResumo .card-body {
+        padding: 0.45rem 0.65rem !important;
+    }
+
+    #rowCardsResumo small {
+        font-size: 0.65rem !important;
+    }
+
+    #rowCardsResumo h4 {
+        font-size: 1rem !important;
+    }
+
+    /* Reduz sutilmente as fontes da tabela e badges apenas no papel/PDF */
+    .table {
+        font-size: 0.72rem !important;
+    }
+
+    .table td, .table th {
+        padding: 0.3rem 0.45rem !important;
+    }
+
+    .table .badge {
+        font-size: 0.62rem !important;
+        padding: 0.2em 0.45em !important;
     }
 }
