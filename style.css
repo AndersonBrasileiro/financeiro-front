@@ -122,3 +122,13 @@ body {
         padding: 15px;
     }
 }
+@media print {
+    .no-print, .sidebar, .navbar {
+        display: none !important;
+    }
+    .main-content, main {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+    }
+}
