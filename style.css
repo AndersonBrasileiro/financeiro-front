@@ -136,6 +136,31 @@ body {
     margin-bottom: 0.4rem !important;
 }
 
+/* Compacta altura do cabeçalho da logo e fixa o botão Sair visível na base */
+.sidebar-supabase {
+    display: flex;
+    flex-direction: column;
+}
+
+.sidebar-supabase > a {
+    padding-top: 1rem !important;
+    padding-bottom: 1rem !important;
+}
+
+.sidebar-supabase > div {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding-top: 0.5rem !important;
+}
+
+.sidebar-supabase .mt-4.pt-3 {
+    margin-top: auto !important;
+    padding-top: 0.5rem !important;
+    padding-bottom: 0.75rem !important;
+}
+
+
 /* Estrutura para telas pequenas (Celular) */
 @media (max-width: 991.98px) {
     .sidebar-supabase {
