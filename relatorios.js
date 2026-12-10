@@ -270,12 +270,21 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('fcDataInicio').value = primeiroDia;
     document.getElementById('fcDataFim').value = ultimoDia;
 
-    document.getElementById('tab-fluxo-btn')?.addEventListener('shown.bs.tab', () => {
+        document.getElementById('tab-fluxo-btn')?.addEventListener('click', () => {
         if (!fluxoJaInicializado) {
             fluxoJaInicializado = true;
             carregarDadosFluxoCaixa();
         }
     });
+
+    // Pré-carrega o Fluxo de Caixa automaticamente em segundo plano ao abrir a tela
+    setTimeout(() => {
+        if (!fluxoJaInicializado) {
+            fluxoJaInicializado = true;
+            carregarDadosFluxoCaixa();
+        }
+    }, 300);
+
 
     document.getElementById('btnGerarFluxo')?.addEventListener('click', carregarDadosFluxoCaixa);
     document.getElementById('fcCheckAnalitico')?.addEventListener('change', () => {
