@@ -11,8 +11,8 @@
 
 <body class="bg-light">
 
-    <!-- 📱 MENU SUPERIOR EXCLUSIVO PARA CELULAR -->
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark d-lg-none">
+    <!-- 📱 MENU SUPERIOR EXCLUSIVO PARA CELULAR (Responsivo) -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark d-lg-none no-print">
         <div class="container-fluid">
             <a class="navbar-brand fw-bold" href="dashboard.html">🚀 Finanças ERP</a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuCelular">
@@ -23,16 +23,20 @@
                     <div class="text-muted small px-3 py-1 text-uppercase fw-bold" style="letter-spacing: 0.05rem;">💰
                         Financeiro</div>
                     <a class="nav-link" href="dashboard.html">📊 Visão Geral</a>
-                    <a class="nav-link" href="pagar.html">📄 Contas a Pagar</a>
+                    <a class="nav-link active" href="pagar.html">📄 Contas a Pagar</a>
                     <a class="nav-link" href="receber.html">💵 Contas a Receber</a>
                     <a class="nav-link" href="transferencia.html">💸 Transferências</a>
                     <a class="nav-link" href="extrato.html">📋 Extrato Interno</a>
+                    <a class="nav-link" href="relatorios.html">📈 Relatórios</a>
+
                     <hr class="dropdown-divider bg-secondary my-2">
+
                     <div class="text-muted small px-3 py-1 text-uppercase fw-bold" style="letter-spacing: 0.05rem;">⚙️
                         Cadastros</div>
                     <a class="nav-link" href="contas.html">🏦 Contas Bancárias</a>
                     <a class="nav-link" href="centros.html">🏢 Centros de Custo</a>
                     <a class="nav-link" href="categorias.html">🏷️ Categorias</a>
+
                     <hr class="dropdown-divider bg-light my-3">
                     <button id="btnSairCelular" class="btn btn-danger btn-sm m-3">Sair do Sistema</button>
                 </div>
@@ -40,39 +44,66 @@
         </div>
     </nav>
 
-    <!-- 💻 BARRA LATERAL RETRÁTIL ESTILO SUPABASE -->
-    <div class="sidebar-supabase">
+
+    <!-- 💻 BARRA LATERAL RETRÁTIL ESTILO SUPABASE (Computador) -->
+    <div class="sidebar-supabase no-print">
         <a href="dashboard.html"
             class="text-decoration-none d-block py-4 px-4 text-white fw-bold border-bottom border-secondary"
-            style="font-size: 1.2rem;">
+            style="font-size: 1.2rem; transition: background 0.2s;">
             🚀 <span class="ms-2">ERP</span>
         </a>
         <div class="pt-3">
             <div class="sidebar-heading">💰 Financeiro</div>
-            <a href="dashboard.html" class="nav-sidebar-link"><span class="menu-icon">📊</span><span
-                    class="menu-text">Visão Geral / Dashboard</span></a>
-            <a href="pagar.html" class="nav-sidebar-link"><span class="menu-icon">📄</span><span
-                    class="menu-text">Contas a Pagar</span></a>
-            <a href="receber.html" class="nav-sidebar-link"><span class="menu-icon">💵</span><span
-                    class="menu-text">Contas a Receber</span></a>
-            <a href="transferencia.html" class="nav-sidebar-link"><span class="menu-icon">💸</span><span
-                    class="menu-text">Transferências</span></a>
-            <a href="extrato.html" class="nav-sidebar-link"><span class="menu-icon">📋</span><span
-                    class="menu-text">Extrato Interno</span></a>
+            <a href="dashboard.html" class="nav-sidebar-link">
+                <span class="menu-icon">📊</span>
+                <span class="menu-text">Visão Geral / Dashboard</span>
+            </a>
+            <a href="pagar.html" class="nav-sidebar-link active">
+                <span class="menu-icon">📄</span>
+                <span class="menu-text">Contas a Pagar</span>
+            </a>
+            <a href="receber.html" class="nav-sidebar-link">
+                <span class="menu-icon">💵</span>
+                <span class="menu-text">Contas a Receber</span>
+            </a>
+            <a href="transferencia.html" class="nav-sidebar-link">
+                <span class="menu-icon">💸</span>
+                <span class="menu-text">Transferências</span>
+            </a>
+            <a href="extrato.html" class="nav-sidebar-link">
+                <span class="menu-icon">📋</span>
+                <span class="menu-text">Extrato Interno</span>
+            </a>
+            <a href="relatorios.html" class="nav-sidebar-link">
+                <span class="menu-icon">📈</span>
+                <span class="menu-text">Relatórios</span>
+            </a>
+
             <div class="my-3"></div>
+
             <div class="sidebar-heading">⚙️ Cadastros</div>
-            <a href="contas.html" class="nav-sidebar-link"><span class="menu-icon">🏦</span><span
-                    class="menu-text">Contas Bancárias</span></a>
-            <a href="centros.html" class="nav-sidebar-link"><span class="menu-icon">🏢</span><span
-                    class="menu-text">Centros de Custo</span></a>
-            <a href="categorias.html" class="nav-sidebar-link"><span class="menu-icon">🏷️</span><span
-                    class="menu-text">Categorias</span></a>
+            <a href="contas.html" class="nav-sidebar-link">
+                <span class="menu-icon">🏦</span>
+                <span class="menu-text">Contas Bancárias</span>
+            </a>
+            <a href="centros.html" class="nav-sidebar-link">
+                <span class="menu-icon">🏢</span>
+                <span class="menu-text">Centros de Custo</span>
+            </a>
+            <a href="categorias.html" class="nav-sidebar-link">
+                <span class="menu-icon">🏷️</span>
+                <span class="menu-text">Categorias</span>
+            </a>
+
             <div class="border-top border-secondary mt-4 pt-3">
-                <a href="#" id="btnSair" class="nav-sidebar-link text-danger"><span class="menu-icon">🚪</span><span
-                        class="menu-text">Sair do Sistema</span></a>
+                <a href="#" id="btnSair" class="nav-sidebar-link text-danger">
+                    <span class="menu-icon">🚪</span>
+                    <span class="menu-text">Sair do Sistema</span>
+                </a>
             </div>
         </div>
     </div>
+
 
     <!-- 📦 ÁREA DE CONTEÚDO PRINCIPAL -->
     <div class="content-wrapper">
