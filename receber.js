@@ -316,6 +316,11 @@ document.addEventListener('DOMContentLoaded', () => {
     function formatarMoeda(valor) {
         return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valor);
     }
+
+    function formatarNumero(valor) {
+        return new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(valor);
+    }
+
     // 6. LISTA AS RECEITAS APLICANDO OS FILTROS + TOTALIZADOR EM ABERTO
     async function listarLancamentosReceber() {
         const tabela = document.getElementById('tabelaReceber');
@@ -428,7 +433,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     </td>
                     <td class="text-nowrap"><span class="badge bg-light text-dark border fw-normal">${l.conta ? l.conta.nome : 'N/A'}</span></td>
                     <td class="text-center text-nowrap">${statusBadge}</td>
-                    <td class="text-end text-nowrap fw-bold text-success small">+ ${formatarMoeda(l.valor)}</td>
+                    <td class="text-end text-nowrap fw-bold text-success small">+ ${formatarNumero(l.valor)}</td>
                     <td class="text-center text-nowrap">${botoesAcao}</td>
                 `;
 
