@@ -270,7 +270,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('fcDataInicio').value = primeiroDia;
     document.getElementById('fcDataFim').value = ultimoDia;
 
-        document.getElementById('tab-fluxo-btn')?.addEventListener('click', () => {
+    document.getElementById('tab-fluxo-btn')?.addEventListener('click', () => {
         if (!fluxoJaInicializado) {
             fluxoJaInicializado = true;
             carregarDadosFluxoCaixa();
@@ -304,9 +304,10 @@ document.addEventListener('DOMContentLoaded', () => {
         tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-4">Calculando fluxo de caixa...</td></tr>`;
 
         try {
-            const [respContas, respLanc] = await Promise.all([
+            const [respContas, respLanc, respMov] = await Promise.all([
                 fetch(`${API_BASE_URL}/contas`, { headers: { 'Authorization': `Bearer ${token}` } }),
-                fetch(`${API_BASE_URL}/lancamentos`, { headers: { 'Authorization': `Bearer ${token}` } })
+                fetch(`${API_BASE_URL}/lancamentos`, { headers: { 'Authorization': `Bearer ${token}` } }),
+                fetch(`${API_BASE_URL}/movimentacoes`, { headers: { 'Authorization': `Bearer ${token}` } })
             ]);
 
             if (!respContas.ok || !respLanc.ok) {
@@ -314,8 +315,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            contasSistema = await respContas.json();
-            todosLancamentosCache = await respLanc.json();
+            let contasSistema = [];
+            let todosLancamentosCache = [];
+            let todasMovimentacoesCache = [];
+
 
             // Preenche seletor de contas mantendo a seleção atual
             const selectConta = document.getElementById('fcConta');
