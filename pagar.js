@@ -413,28 +413,29 @@ document.addEventListener('DOMContentLoaded', () => {
                     : `<input class="form-check-input check-item-lote" type="checkbox" data-id="${l.id}">`;
 
                 const botoesAcao = l.pago
-                    ? `<button class="btn btn-sm btn-outline-warning fw-bold btn-estornar" data-id="${l.id}" title="Estornar baixa">↩️ Estornar</button>`
+                    ? `<button class="btn btn-sm btn-outline-warning py-0 px-2 btn-estornar" data-id="${l.id}" title="Estornar baixa">↩️</button>`
                     : `
                         <div class="btn-group btn-group-sm" role="group">
-                            <button class="btn btn-success btn-baixar" data-id="${l.id}" title="Baixar título">✅ Baixar</button>
-                            <button class="btn btn-outline-primary btn-editar" data-id="${l.id}" title="Alterar título">✏️</button>
-                            <button class="btn btn-outline-danger btn-excluir" data-id="${l.id}" title="Excluir título">🗑️</button>
+                            <button class="btn btn-outline-success py-0 px-1 btn-baixar" data-id="${l.id}" title="Baixar título">✅</button>
+                            <button class="btn btn-outline-primary py-0 px-1 btn-editar" data-id="${l.id}" title="Alterar título">✏️</button>
+                            <button class="btn btn-outline-danger py-0 px-1 btn-excluir" data-id="${l.id}" title="Excluir título">🗑️</button>
                         </div>
                       `;
 
                 const line = document.createElement('tr');
                 line.innerHTML = `
-                    <td class="text-center">${colunaCheck}</td>
-                    <td>${new Date(l.dataVencimento).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</td>
-                    <td class="fw-bold">
-                        ${l.descricao}
-                        <br><small class="text-muted fw-normal">📁 ${categoriaNome} | 🏢 ${centroNome}</small>
+                    <td class="text-center text-nowrap">${colunaCheck}</td>
+                    <td class="text-nowrap small">${new Date(l.dataVencimento).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}</td>
+                    <td>
+                        <div class="fw-semibold text-dark">${l.descricao}</div>
+                        <small class="text-muted" style="font-size: 0.75rem;">📁 ${categoriaNome} • 🏢 ${centroNome}</small>
                     </td>
-                    <td><span class="badge bg-light text-dark border">${l.conta ? l.conta.nome : 'N/A'}</span></td>
-                    <td>${statusBadge}</td>
-                    <td class="text-end fw-bold text-danger">- R$ ${l.valor.toFixed(2)}</td>
-                    <td class="text-center">${botoesAcao}</td>
+                    <td class="text-nowrap"><span class="badge bg-light text-dark border fw-normal">${l.conta ? l.conta.nome : 'N/A'}</span></td>
+                    <td class="text-center text-nowrap">${statusBadge}</td>
+                    <td class="text-end text-nowrap fw-bold text-danger small">- ${formatarMoeda(l.valor)}</td>
+                    <td class="text-center text-nowrap">${botoesAcao}</td>
                 `;
+
                 tabela.appendChild(line);
             });
 

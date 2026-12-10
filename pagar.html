@@ -250,17 +250,18 @@
                             <table class="table table-hover align-middle">
                                 <thead class="table-light">
                                     <tr>
-                                        <th class="text-center" style="width: 38px;">
+                                        <th class="text-center text-nowrap" style="width: 34px;">
                                             <input class="form-check-input" type="checkbox" id="checkSelecionarTodos"
                                                 title="Selecionar todos em aberto">
                                         </th>
-                                        <th>Vencimento</th>
+                                        <th class="text-nowrap" style="width: 95px;">Vencimento</th>
                                         <th>Descrição</th>
-                                        <th>Conta</th>
-                                        <th>Status</th>
-                                        <th class="text-end">Valor</th>
-                                        <th class="text-center">Ações</th>
+                                        <th class="text-nowrap" style="width: 120px;">Conta</th>
+                                        <th class="text-center text-nowrap" style="width: 105px;">Status</th>
+                                        <th class="text-end text-nowrap" style="width: 125px;">Valor R$</th>
+                                        <th class="text-center text-nowrap" style="width: 100px;">Ações</th>
                                     </tr>
+
                                 </thead>
                                 <tbody id="tabelaPagar">
                                     <tr>
@@ -317,7 +318,7 @@
         </div>
     </div>
 
-     <!-- MODAL DE BAIXA EM LOTE -->
+    <!-- MODAL DE BAIXA EM LOTE -->
     <div class="modal fade" id="modalBaixaLote" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
@@ -331,28 +332,34 @@
                         <span id="loteResumoValor" class="text-danger fw-bold small"></span>
                     </div>
 
-                    <label class="form-label small fw-bold d-block mb-2">Qual data de pagamento deseja registrar?</label>
+                    <label class="form-label small fw-bold d-block mb-2">Qual data de pagamento deseja
+                        registrar?</label>
                     <div class="form-check mb-2">
-                        <input class="form-check-input" type="radio" name="modoDataLote" id="radioDataVencimento" value="VENCIMENTO" checked>
+                        <input class="form-check-input" type="radio" name="modoDataLote" id="radioDataVencimento"
+                            value="VENCIMENTO" checked>
                         <label class="form-check-label small" for="radioDataVencimento">
                             Usar a <strong>data de vencimento</strong> de cada título
                         </label>
                     </div>
                     <div class="form-check mb-2">
-                        <input class="form-check-input" type="radio" name="modoDataLote" id="radioDataUnica" value="UNICA">
+                        <input class="form-check-input" type="radio" name="modoDataLote" id="radioDataUnica"
+                            value="UNICA">
                         <label class="form-check-label small" for="radioDataUnica">
                             Informar uma <strong>data única</strong> para todos os selecionados
                         </label>
                     </div>
 
                     <div id="boxDataUnicaLote" class="mt-2 d-none">
-                        <label for="loteDataPagamentoUnica" class="form-label small fw-bold">Data Única do Pagamento</label>
+                        <label for="loteDataPagamentoUnica" class="form-label small fw-bold">Data Única do
+                            Pagamento</label>
                         <input type="date" id="loteDataPagamentoUnica" class="form-control">
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="button" id="btnConfirmarBaixaLoteModal" class="btn btn-success btn-sm px-4 fw-bold">Confirmar Baixa em Lote</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm"
+                        data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" id="btnConfirmarBaixaLoteModal"
+                        class="btn btn-success btn-sm px-4 fw-bold">Confirmar Baixa em Lote</button>
                 </div>
             </div>
         </div>
