@@ -315,9 +315,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            let contasSistema = [];
-            let todosLancamentosCache = [];
-            let todasMovimentacoesCache = [];
+            contasSistema = await respContas.json();
+            todosLancamentosCache = await respLanc.json();
+            todasMovimentacoesCache = respMov.ok ? await respMov.json() : [];
+
 
 
             // Preenche seletor de contas mantendo a seleção atual
