@@ -236,6 +236,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+
     function montarDetalheComplementar(item, tipoQuebra) {
         const conta = item.conta ? item.conta.nome : 'N/A';
         const cat = item.categoria ? item.categoria.nome : 'N/A';
@@ -257,15 +258,23 @@ document.addEventListener('DOMContentLoaded', () => {
         alerta.className = `alert alert-${tipo} small no-print`;
         alerta.classList.remove('d-none');
     }
-
-
     // =========================================================================
     // MÓDULO 2: FLUXO DE CAIXA (DIÁRIO E MENSAL)
     // =========================================================================
     let contasSistema = [];
     let todosLancamentosCache = [];
+    let todasMovimentacoesCache = [];
     let fluxoJaInicializado = false;
     const periodosFluxoExpandidos = new Set();
+
+    function extrairDataISO(dataBruta) {
+        if (!dataBruta) return '';
+        if (Array.isArray(dataBruta)) {
+            const [ano, mes, dia] = dataBruta;
+            return `${ano}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+        }
+        return dataBruta.toString().split('T').at(0);
+    }
 
     document.getElementById('fcDataInicio').value = primeiroDia;
     document.getElementById('fcDataFim').value = ultimoDia;
@@ -277,14 +286,12 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Pré-carrega o Fluxo de Caixa automaticamente em segundo plano ao abrir a tela
     setTimeout(() => {
         if (!fluxoJaInicializado) {
             fluxoJaInicializado = true;
             carregarDadosFluxoCaixa();
         }
     }, 300);
-
 
     document.getElementById('btnGerarFluxo')?.addEventListener('click', carregarDadosFluxoCaixa);
     document.getElementById('fcCheckAnalitico')?.addEventListener('change', () => {
@@ -317,7 +324,6 @@ document.addEventListener('DOMContentLoaded', () => {
             contasSistema = await respContas.json();
             todosLancamentosCache = await respLanc.json();
 
-            // Busca o extrato real de cada conta para garantir saldo inicial e transferências exatos
             const extratosPorConta = await Promise.all(
                 contasSistema.map(async (c) => {
                     let r = await fetch(`${API_BASE_URL}/movimentacoes/conta/${c.id}`, {
@@ -335,7 +341,6 @@ document.addEventListener('DOMContentLoaded', () => {
             );
             todasMovimentacoesCache = extratosPorConta.flat();
 
-            // Preenche seletor de contas mantendo a seleção atual
             const selectConta = document.getElementById('fcConta');
             const valorAtual = selectConta.value;
             selectConta.innerHTML = `<option value="TODAS">Todas as Contas (Consolidado)</option>`;
@@ -361,37 +366,34 @@ document.addEventListener('DOMContentLoaded', () => {
         const periodicidade = document.querySelector('input[name="fcPeriodicidade"]:checked')?.value || 'DIARIO';
         const isAnalitico = document.getElementById('fcCheckAnalitico').checked;
 
-        // 1. Filtra contas selecionadas
         const contasFiltradas = contaId === 'TODAS'
             ? contasSistema
             : contasSistema.filter(c => String(c.id) === String(contaId));
 
-        // 2. Filtra lançamentos da(s) conta(s)
         const lancDaConta = todosLancamentosCache.filter(l => {
             if (contaId !== 'TODAS' && (!l.conta || String(l.conta.id) !== String(contaId))) return false;
             return true;
         });
 
-        // 3. Calcula Saldo Inicial exato na Data Inicial reconstituindo a partir do saldoAtual + extrato real
+        // Calcula Saldo Inicial exato na Data Inicial somando o histórico real do extrato antes da dataInicio
         let saldoAnterior = 0;
         contasFiltradas.forEach(conta => {
-            let saldoNaData = conta.saldoAtual || 0;
-            const movsDaConta = todasMovimentacoesCache.filter(m => m.conta && String(m.conta.id) === String(conta.id));
+            const movsDaConta = todasMovimentacoesCache
+                .filter(m => m.conta && String(m.conta.id) === String(conta.id))
+                .map(m => ({ ...m, dataISO: extrairDataISO(m.dataHora || m.dataMovimentacao || m.data) }))
+                .sort((a, b) => a.dataISO.localeCompare(b.dataISO) || a.id - b.id);
 
             if (dataInicio) {
                 movsDaConta.forEach(m => {
-                    const dtMov = (m.dataMovimentacao || '').substring(0, 10);
-                    if (dtMov >= dataInicio) {
-                        const tipo = (m.tipoMovimentacao || m.tipo || '').toUpperCase();
+                    if (m.dataISO && m.dataISO < dataInicio) {
+                        const tipo = (m.tipoMovimentacao || m.tipo || 'SAIDA').toString().toUpperCase();
                         const isEntrada = tipo === 'ENTRADA' || tipo === 'RECEITA';
-                        saldoNaData += isEntrada ? -Number(m.valor) : Number(m.valor);
+                        saldoAnterior += isEntrada ? Number(m.valor) : -Number(m.valor);
                     }
                 });
             }
-            saldoAnterior += saldoNaData;
         });
-
-        // 4. Filtra lançamentos dentro do período e regime escolhidos
+        // Filtra lançamentos dentro do período e regime escolhidos
         const movsPeriodo = lancDaConta.filter(l => {
             if (regime === 'REALIZADO' && !l.pago) return false;
             if (regime === 'ABERTO' && l.pago) return false;
@@ -402,20 +404,20 @@ document.addEventListener('DOMContentLoaded', () => {
             return true;
         });
 
-        // 4.1 Inclui Transferências entre contas (apenas quando uma conta específica estiver filtrada)
+        // Inclui Transferências entre contas (apenas quando uma conta específica estiver filtrada)
         if (regime !== 'ABERTO' && contaId !== 'TODAS') {
             todasMovimentacoesCache.forEach(m => {
                 if (!m.conta || String(m.conta.id) !== String(contaId)) return;
 
-                const desc = m.descricao || '';
+                const desc = m.historico || m.descricao || '';
                 const isTransferencia = !m.lancamento && desc.toLowerCase().includes('transfer');
                 if (!isTransferencia) return;
 
-                const dtMov = (m.dataMovimentacao || '').substring(0, 10);
+                const dtMov = extrairDataISO(m.dataHora || m.dataMovimentacao || m.data);
                 if (dataInicio && dtMov < dataInicio) return;
                 if (dataFim && dtMov > dataFim) return;
 
-                const tipo = (m.tipoMovimentacao || m.tipo || '').toUpperCase();
+                const tipo = (m.tipoMovimentacao || m.tipo || 'SAIDA').toString().toUpperCase();
                 const isEntrada = tipo === 'ENTRADA' || tipo === 'RECEITA';
 
                 movsPeriodo.push({
@@ -429,7 +431,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
             });
         }
-        // 5. Agrupa por Dia (YYYY-MM-DD) ou Mês (YYYY-MM)
+
+        // Agrupa por Dia (YYYY-MM-DD) ou Mês (YYYY-MM)
         const mapa = new Map();
         movsPeriodo.forEach(l => {
             const dtRef = (l.pago && l.dataPagamento) ? l.dataPagamento : l.dataVencimento;
@@ -537,7 +540,7 @@ document.addEventListener('DOMContentLoaded', () => {
         elFinal.textContent = formatarMoeda(saldoAcumulado);
         elFinal.className = `text-end fw-bold ${saldoAcumulado >= 0 ? 'text-dark' : 'text-danger'} text-nowrap`;
     }
-    
+
     function formatarLabelPeriodoFluxo(chave, periodicidade) {
         if (periodicidade === 'MENSAL') {
             const [ano, mes] = chave.split('-');
