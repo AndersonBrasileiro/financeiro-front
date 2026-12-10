@@ -257,7 +257,7 @@ document.addEventListener('DOMContentLoaded', () => {
         alerta.className = `alert alert-${tipo} small no-print`;
         alerta.classList.remove('d-none');
     }
-});
+
 
     // =========================================================================
     // MÓDULO 2: FLUXO DE CAIXA (DIÁRIO E MENSAL)
@@ -496,3 +496,4 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         return new Date(chave).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
     }
+});
