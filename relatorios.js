@@ -304,10 +304,9 @@ document.addEventListener('DOMContentLoaded', () => {
         tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-4">Calculando fluxo de caixa...</td></tr>`;
 
         try {
-            const [respContas, respLanc, respMov] = await Promise.all([
+            const [respContas, respLanc] = await Promise.all([
                 fetch(`${API_BASE_URL}/contas`, { headers: { 'Authorization': `Bearer ${token}` } }),
-                fetch(`${API_BASE_URL}/lancamentos`, { headers: { 'Authorization': `Bearer ${token}` } }),
-                fetch(`${API_BASE_URL}/movimentacoes`, { headers: { 'Authorization': `Bearer ${token}` } })
+                fetch(`${API_BASE_URL}/lancamentos`, { headers: { 'Authorization': `Bearer ${token}` } })
             ]);
 
             if (!respContas.ok || !respLanc.ok) {
@@ -317,9 +316,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
             contasSistema = await respContas.json();
             todosLancamentosCache = await respLanc.json();
-            todasMovimentacoesCache = respMov.ok ? await respMov.json() : [];
 
-
+            // Busca o extrato real de cada conta para garantir saldo inicial e transferências exatos
+            const extratosPorConta = await Promise.all(
+                contasSistema.map(async (c) => {
+                    let r = await fetch(`${API_BASE_URL}/movimentacoes/conta/${c.id}`, {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    if (!r.ok) {
+                        r = await fetch(`${API_BASE_URL}/movimentacoes?contaId=${c.id}`, {
+                            headers: { 'Authorization': `Bearer ${token}` }
+                        });
+                    }
+                    if (!r.ok) return [];
+                    const lista = await r.json();
+                    return lista.map(m => ({ ...m, conta: m.conta || c }));
+                })
+            );
+            todasMovimentacoesCache = extratosPorConta.flat();
 
             // Preenche seletor de contas mantendo a seleção atual
             const selectConta = document.getElementById('fcConta');
@@ -338,7 +352,8 @@ document.addEventListener('DOMContentLoaded', () => {
             exibirAlerta('Falha de comunicação ao gerar Fluxo de Caixa.', 'danger');
         }
     }
-    function renderizarFluxoCaixa() {
+
+        function renderizarFluxoCaixa() {
         const contaId = document.getElementById('fcConta').value;
         const dataInicio = document.getElementById('fcDataInicio').value;
         const dataFim = document.getElementById('fcDataFim').value;
@@ -346,12 +361,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const periodicidade = document.querySelector('input[name="fcPeriodicidade"]:checked')?.value || 'DIARIO';
         const isAnalitico = document.getElementById('fcCheckAnalitico').checked;
 
-        // 1. Filtra contas selecionadas e calcula Saldo Atual Real
+        // 1. Filtra contas selecionadas
         const contasFiltradas = contaId === 'TODAS'
             ? contasSistema
             : contasSistema.filter(c => String(c.id) === String(contaId));
-
-        const saldoAtualReal = contasFiltradas.reduce((acc, c) => acc + (c.saldoAtual || 0), 0);
 
         // 2. Filtra lançamentos da(s) conta(s)
         const lancDaConta = todosLancamentosCache.filter(l => {
@@ -359,32 +372,24 @@ document.addEventListener('DOMContentLoaded', () => {
             return true;
         });
 
-        // 3. Calcula Saldo Inicial exato na Data Inicial usando o histórico do Extrato (/movimentacoes)
+        // 3. Calcula Saldo Inicial exato na Data Inicial reconstituindo a partir do saldoAtual + extrato real
         let saldoAnterior = 0;
         contasFiltradas.forEach(conta => {
-            const movsDaConta = todasMovimentacoesCache
-                .filter(m => m.conta && String(m.conta.id) === String(conta.id))
-                .sort((a, b) => {
-                    const cmpData = (a.dataMovimentacao || '').localeCompare(b.dataMovimentacao || '');
-                    return cmpData !== 0 ? cmpData : (a.id - b.id);
+            let saldoNaData = conta.saldoAtual || 0;
+            const movsDaConta = todasMovimentacoesCache.filter(m => m.conta && String(m.conta.id) === String(conta.id));
+
+            if (dataInicio) {
+                movsDaConta.forEach(m => {
+                    const dtMov = (m.dataMovimentacao || '').substring(0, 10);
+                    if (dtMov >= dataInicio) {
+                        const tipo = (m.tipoMovimentacao || m.tipo || '').toUpperCase();
+                        const isEntrada = tipo === 'ENTRADA' || tipo === 'RECEITA';
+                        saldoNaData += isEntrada ? -Number(m.valor) : Number(m.valor);
+                    }
                 });
-
-            if (movsDaConta.length === 0) {
-                saldoAnterior += (conta.saldoAtual || 0);
-            } else if (!dataInicio) {
-                saldoAnterior += (movsDaConta[0].saldoAnterior ?? 0);
-            } else {
-                const anteriores = movsDaConta.filter(m => m.dataMovimentacao < dataInicio);
-                if (anteriores.length > 0) {
-                    const ultimaAntes = anteriores[anteriores.length - 1];
-                    saldoAnterior += (ultimaAntes.saldoPosterior ?? 0);
-                } else {
-                    // Antes da primeira movimentação da conta: saldo exato anterior à 1ª mov (R$ 0,00 se criada zerada)
-                    saldoAnterior += (movsDaConta[0].saldoAnterior ?? 0);
-                }
             }
+            saldoAnterior += saldoNaData;
         });
-
 
         // 4. Filtra lançamentos dentro do período e regime escolhidos
         const movsPeriodo = lancDaConta.filter(l => {
@@ -397,22 +402,26 @@ document.addEventListener('DOMContentLoaded', () => {
             return true;
         });
 
-        // 4.1 Inclui Transferências entre contas (vindas de /movimentacoes sem título vinculado)
+        // 4.1 Inclui Transferências entre contas (apenas quando uma conta específica estiver filtrada)
         if (regime !== 'ABERTO' && contaId !== 'TODAS') {
             todasMovimentacoesCache.forEach(m => {
-                if (contaId !== 'TODAS' && (!m.conta || String(m.conta.id) !== String(contaId))) return;
+                if (!m.conta || String(m.conta.id) !== String(contaId)) return;
 
-                const isTransferencia = !m.lancamento && (m.descricao || '').toLowerCase().includes('transfer');
+                const desc = m.descricao || '';
+                const isTransferencia = !m.lancamento && desc.toLowerCase().includes('transfer');
                 if (!isTransferencia) return;
 
-                const dtMov = m.dataMovimentacao;
+                const dtMov = (m.dataMovimentacao || '').substring(0, 10);
                 if (dataInicio && dtMov < dataInicio) return;
                 if (dataFim && dtMov > dataFim) return;
 
+                const tipo = (m.tipoMovimentacao || m.tipo || '').toUpperCase();
+                const isEntrada = tipo === 'ENTRADA' || tipo === 'RECEITA';
+
                 movsPeriodo.push({
-                    descricao: m.descricao || 'Transferência entre contas',
-                    valor: m.valor,
-                    tipoLancamento: m.tipoMovimentacao === 'ENTRADA' ? 'RECEITA' : 'DESPESA',
+                    descricao: desc,
+                    valor: Number(m.valor),
+                    tipoLancamento: isEntrada ? 'RECEITA' : 'DESPESA',
                     pago: true,
                     dataPagamento: dtMov,
                     dataVencimento: dtMov,
@@ -420,8 +429,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
             });
         }
-
-
         // 5. Agrupa por Dia (YYYY-MM-DD) ou Mês (YYYY-MM)
         const mapa = new Map();
         movsPeriodo.forEach(l => {
@@ -530,6 +537,152 @@ document.addEventListener('DOMContentLoaded', () => {
         elFinal.textContent = formatarMoeda(saldoAcumulado);
         elFinal.className = `text-end fw-bold ${saldoAcumulado >= 0 ? 'text-dark' : 'text-danger'} text-nowrap`;
     }
+
+
+    // 4. Filtra lançamentos dentro do período e regime escolhidos
+    const movsPeriodo = lancDaConta.filter(l => {
+        if (regime === 'REALIZADO' && !l.pago) return false;
+        if (regime === 'ABERTO' && l.pago) return false;
+
+        const dtRef = (l.pago && l.dataPagamento) ? l.dataPagamento : l.dataVencimento;
+        if (dataInicio && dtRef < dataInicio) return false;
+        if (dataFim && dtRef > dataFim) return false;
+        return true;
+    });
+
+    // 4.1 Inclui Transferências entre contas (vindas de /movimentacoes sem título vinculado)
+    if (regime !== 'ABERTO' && contaId !== 'TODAS') {
+        todasMovimentacoesCache.forEach(m => {
+            if (contaId !== 'TODAS' && (!m.conta || String(m.conta.id) !== String(contaId))) return;
+
+            const isTransferencia = !m.lancamento && (m.descricao || '').toLowerCase().includes('transfer');
+            if (!isTransferencia) return;
+
+            const dtMov = m.dataMovimentacao;
+            if (dataInicio && dtMov < dataInicio) return;
+            if (dataFim && dtMov > dataFim) return;
+
+            movsPeriodo.push({
+                descricao: m.descricao || 'Transferência entre contas',
+                valor: m.valor,
+                tipoLancamento: m.tipoMovimentacao === 'ENTRADA' ? 'RECEITA' : 'DESPESA',
+                pago: true,
+                dataPagamento: dtMov,
+                dataVencimento: dtMov,
+                conta: m.conta
+            });
+        });
+    }
+
+
+    // 5. Agrupa por Dia (YYYY-MM-DD) ou Mês (YYYY-MM)
+    const mapa = new Map();
+    movsPeriodo.forEach(l => {
+        const dtRef = (l.pago && l.dataPagamento) ? l.dataPagamento : l.dataVencimento;
+        const chave = periodicidade === 'MENSAL' ? dtRef.substring(0, 7) : dtRef;
+
+        if (!mapa.has(chave)) {
+            mapa.set(chave, { chave, entradas: 0, saidas: 0, itens: [] });
+        }
+        const grupo = mapa.get(chave);
+        if (l.tipoLancamento === 'RECEITA') {
+            grupo.entradas += l.valor;
+        } else {
+            grupo.saidas += l.valor;
+        }
+        grupo.itens.push(l);
+    });
+
+    const periodosOrdenados = Array.from(mapa.values()).sort((a, b) => a.chave.localeCompare(b.chave));
+    const tbody = document.getElementById('tabelaFluxoCaixa');
+    tbody.innerHTML = '';
+
+    // Linha de Saldo Anterior
+    const trInicial = document.createElement('tr');
+    trInicial.className = 'table-secondary fw-bold';
+    trInicial.innerHTML = `
+            <td colspan="4">💰 SALDO ANTERIOR (EM ${dataInicio ? new Date(dataInicio).toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : 'INÍCIO'})</td>
+            <td class="text-end ${saldoAnterior >= 0 ? 'text-dark' : 'text-danger'} text-nowrap">${formatarMoeda(saldoAnterior)}</td>
+        `;
+    tbody.appendChild(trInicial);
+
+    let saldoAcumulado = saldoAnterior;
+    let totalEntradas = 0;
+    let totalSaidas = 0;
+
+    if (periodosOrdenados.length === 0) {
+        tbody.innerHTML += `<tr><td colspan="5" class="text-center text-muted py-4">Nenhuma movimentação encontrada para o filtro selecionado.</td></tr>`;
+    } else {
+        periodosOrdenados.forEach(p => {
+            const saldoPeriodo = p.entradas - p.saidas;
+            saldoAcumulado += saldoPeriodo;
+            totalEntradas += p.entradas;
+            totalSaidas += p.saidas;
+
+            const estaExpandido = isAnalitico || periodosFluxoExpandidos.has(p.chave);
+            const iconeSeta = estaExpandido ? '▾' : '▸';
+            const labelPeriodo = formatarLabelPeriodoFluxo(p.chave, periodicidade);
+
+            const tr = document.createElement('tr');
+            tr.style.cursor = 'pointer';
+            tr.innerHTML = `
+                    <td class="fw-bold text-dark"><span class="me-2 text-primary">${iconeSeta}</span>${labelPeriodo}</td>
+                    <td class="text-end text-success text-nowrap">${p.entradas > 0 ? formatarMoeda(p.entradas) : '—'}</td>
+                    <td class="text-end text-danger text-nowrap">${p.saidas > 0 ? formatarMoeda(p.saidas) : '—'}</td>
+                    <td class="text-end fw-semibold ${saldoPeriodo >= 0 ? 'text-primary' : 'text-danger'} text-nowrap">${formatarMoeda(saldoPeriodo)}</td>
+                    <td class="text-end fw-bold ${saldoAcumulado >= 0 ? 'text-dark' : 'text-danger bg-danger-subtle'} text-nowrap">${formatarMoeda(saldoAcumulado)}</td>
+                `;
+
+            tr.addEventListener('click', () => {
+                if (isAnalitico) return;
+                if (periodosFluxoExpandidos.has(p.chave)) {
+                    periodosFluxoExpandidos.delete(p.chave);
+                } else {
+                    periodosFluxoExpandidos.add(p.chave);
+                }
+                renderizarFluxoCaixa();
+            });
+
+            tbody.appendChild(tr);
+
+            if (estaExpandido) {
+                p.itens.forEach(item => {
+                    const isRec = item.tipoLancamento === 'RECEITA';
+                    const statusTag = item.pago
+                        ? '<span class="badge bg-success-subtle text-success border border-success-subtle ms-1">Realizado</span>'
+                        : '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle ms-1">Previsto</span>';
+                    const nomeConta = item.conta ? item.conta.nome : 'N/A';
+
+                    const trItem = document.createElement('tr');
+                    trItem.className = 'table-light';
+                    trItem.innerHTML = `
+                            <td class="ps-4 small">
+                                <span class="text-dark fw-semibold">${item.descricao}</span>
+                                <span class="text-muted ms-1" style="font-size:0.75rem;">(🏦 ${nomeConta})</span>
+                                ${statusTag}
+                            </td>
+                            <td class="text-end small text-success text-nowrap">${isRec ? formatarMoeda(item.valor) : ''}</td>
+                            <td class="text-end small text-danger text-nowrap">${!isRec ? formatarMoeda(item.valor) : ''}</td>
+                            <td colspan="2"></td>
+                        `;
+                    tbody.appendChild(trItem);
+                });
+            }
+        });
+    }
+
+    const resultadoTotal = totalEntradas - totalSaidas;
+    document.getElementById('fcFooterEntradas').textContent = formatarMoeda(totalEntradas);
+    document.getElementById('fcFooterSaidas').textContent = formatarMoeda(totalSaidas);
+
+    const elRes = document.getElementById('fcFooterResultado');
+    elRes.textContent = formatarMoeda(resultadoTotal);
+    elRes.className = `text-end fw-bold ${resultadoTotal >= 0 ? 'text-primary' : 'text-danger'} text-nowrap`;
+
+    const elFinal = document.getElementById('fcFooterSaldoFinal');
+    elFinal.textContent = formatarMoeda(saldoAcumulado);
+    elFinal.className = `text-end fw-bold ${saldoAcumulado >= 0 ? 'text-dark' : 'text-danger'} text-nowrap`;
+}
 
     function formatarLabelPeriodoFluxo(chave, periodicidade) {
         if (periodicidade === 'MENSAL') {
