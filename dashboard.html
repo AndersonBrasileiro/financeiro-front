@@ -164,6 +164,36 @@
         </div>
     </div>
 
+    <!-- 📊 SEÇÃO DE GRÁFICOS INTERATIVOS -->
+    <div class="row g-3 mt-3">
+        <div class="col-lg-7 col-12">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="fw-bold text-dark mb-0">📈 Evolução Mensal: Receitas vs. Despesas (Últimos 6 Meses)</h6>
+                </div>
+                <div class="card-body">
+                    <div style="position: relative; height: 260px; width: 100%;">
+                        <canvas id="graficoEvolucaoMensal"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5 col-12">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="fw-bold text-dark mb-0">🍩 Despesas por Categoria (Mês Atual)</h6>
+                </div>
+                <div class="card-body">
+                    <div style="position: relative; height: 260px; width: 100%;">
+                        <canvas id="graficoDespesasCategoria"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
     <script src="config.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
@@ -180,6 +210,7 @@
             document.getElementById('btnSairCelular')?.addEventListener('click', efetuarLogout);
         });
     </script>
+    <script src="https://jsdelivr.net"></script>
     <script src="dashboard.js"></script>
     <script src="bootstrap.bundle.min.js"></script>
 </body>
