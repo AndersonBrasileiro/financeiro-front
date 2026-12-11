@@ -65,7 +65,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     })
                     .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' }));
 
-                selectForm.innerHTML = '<option value="">-- Selecione a Categoria Analítica --</option>';
+                selectForm.innerHTML = '<option value="">-- Selecione a Categoria --</option>';
                 selectFiltro.innerHTML = '<option value="">Todas as Analíticas</option>';
 
                 analiticasReceita.forEach(cat => {
