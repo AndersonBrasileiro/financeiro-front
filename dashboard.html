@@ -108,21 +108,22 @@
     <!-- 📦 ÁREA DE CONTEÚDO PRINCIPAL -->
     <div class="content-wrapper">
         <div class="container-fluid">
-            <div class="row mb-4">
+            <div class="row mb-3">
                 <div class="col">
-                    <h2 class="fw-bold text-dark">Painel de Controle</h2>
-                    <p class="text-muted">Resumo financeiro em tempo real e projeções consolidadas do sistema.</p>
+                    <h4 class="fw-bold text-dark mb-1">Painel de Controle</h4>
+                    <p class="text-muted small mb-0">Resumo financeiro em tempo real e projeções consolidadas do
+                        sistema.</p>
                 </div>
             </div>
 
-            <!-- 📊 CARDS DE RESUMO PRESERVADOS (Grid Bootstrap Estabilizada) -->
-            <div class="row g-3 mb-4">
+            <!-- 📊 CARDS DE RESUMO COMPACTOS -->
+            <div class="row g-3 mb-3">
                 <!-- 1. Saldo Atual Consolidado -->
                 <div class="col-12 col-sm-6 col-xl-3">
                     <div class="card border-0 shadow-sm h-100 bg-white">
-                        <div class="card-body p-4">
+                        <div class="card-body py-3 px-4">
                             <span class="text-muted small text-uppercase fw-bold">Saldo Disponível</span>
-                            <h3 id="txtSaldoAtual" class="fw-bold text-primary mt-2">R$ 0,00</h3>
+                            <h3 id="txtSaldoAtual" class="fw-bold text-primary my-1">R$ 0,00</h3>
                             <p class="text-muted small mb-0">Total disponível em contas</p>
                         </div>
                     </div>
@@ -131,9 +132,9 @@
                 <!-- 2. Contas a Receber em Aberto (Entradas) -->
                 <div class="col-12 col-sm-6 col-xl-3">
                     <div class="card border-0 shadow-sm h-100 bg-white">
-                        <div class="card-body p-4">
+                        <div class="card-body py-3 px-4">
                             <span class="text-muted small text-uppercase fw-bold">A Receber (Em Aberto)</span>
-                            <h3 id="txtTotalReceber" class="fw-bold text-success mt-2">R$ 0,00</h3>
+                            <h3 id="txtTotalReceber" class="fw-bold text-success my-1">R$ 0,00</h3>
                             <p class="text-muted small mb-0">Previsão de entradas</p>
                         </div>
                     </div>
@@ -142,9 +143,9 @@
                 <!-- 3. Contas a Pagar em Aberto (Saídas) -->
                 <div class="col-12 col-sm-6 col-xl-3">
                     <div class="card border-0 shadow-sm h-100 bg-white">
-                        <div class="card-body p-4">
+                        <div class="card-body py-3 px-4">
                             <span class="text-muted small text-uppercase fw-bold">A Pagar (Em Aberto)</span>
-                            <h3 id="txtTotalPagar" class="fw-bold text-danger mt-2">R$ 0,00</h3>
+                            <h3 id="txtTotalPagar" class="fw-bold text-danger my-1">R$ 0,00</h3>
                             <p class="text-muted small mb-0">Compromissos pendentes</p>
                         </div>
                     </div>
@@ -153,10 +154,10 @@
                 <!-- 4. Saldo Projetado -->
                 <div class="col-12 col-sm-6 col-xl-3">
                     <div class="card border-0 shadow-sm h-100 bg-dark text-white">
-                        <div class="card-body p-4">
+                        <div class="card-body py-3 px-4">
                             <span class="text-info small text-uppercase fw-bold">Saldo Projetado</span>
-                            <h3 id="txtSaldoProjetado" class="fw-bold text-info mt-2">R$ 0,00</h3>
-                            <p class="text-light-50 small mb-0">Fluxo estimado consolidado</p>
+                            <h3 id="txtSaldoProjetado" class="fw-bold text-info my-1">R$ 0,00</h3>
+                            <p class="text-white-50 small mb-0">Fluxo estimado consolidado</p>
                         </div>
                     </div>
                 </div>
@@ -167,12 +168,12 @@
                 <!-- 1. Gráfico de Barras (6 colunas) -->
                 <div class="col-lg-6 col-12">
                     <div class="card border-0 shadow-sm h-100">
-                        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-                            <h6 id="tituloGraficoEvolucao" class="fw-bold text-dark mb-0">Projeção: Receitas vs.
+                        <div class="card-header bg-white py-2 px-3 d-flex justify-content-between align-items-center">
+                            <h6 id="tituloGraficoEvolucao" class="fw-bold text-dark mb-0">Projeção Mensal: Receitas vs.
                                 Despesas</h6>
                         </div>
-                        <div class="card-body">
-                            <div style="position: relative; height: 260px; width: 100%;">
+                        <div class="card-body py-2 px-3">
+                            <div style="position: relative; height: 230px; width: 100%;">
                                 <canvas id="graficoEvolucaoMensal"></canvas>
                             </div>
                         </div>
@@ -182,11 +183,11 @@
                 <!-- 2. Rosca Despesas por Categoria (3 colunas) -->
                 <div class="col-lg-3 col-md-6 col-12">
                     <div class="card border-0 shadow-sm h-100">
-                        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-                            <h6 id="tituloGraficoCategoria" class="fw-bold text-dark mb-0">Por Categoria</h6>
+                        <div class="card-header bg-white py-2 px-3 d-flex justify-content-between align-items-center">
+                            <h6 id="tituloGraficoCategoria" class="fw-bold text-dark mb-0">Categorias (Dez/26)</h6>
                         </div>
-                        <div class="card-body">
-                            <div style="position: relative; height: 260px; width: 100%;">
+                        <div class="card-body py-2 px-3">
+                            <div style="position: relative; height: 230px; width: 100%;">
                                 <canvas id="graficoDespesasCategoria"></canvas>
                             </div>
                         </div>
@@ -196,12 +197,12 @@
                 <!-- 3. Rosca Despesas por Centro de Custo (3 colunas) -->
                 <div class="col-lg-3 col-md-6 col-12">
                     <div class="card border-0 shadow-sm h-100">
-                        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-                            <h6 id="tituloGraficoCentroCusto" class="fw-bold text-dark mb-0">Por Centro de
-                                Custo</h6>
+                        <div class="card-header bg-white py-2 px-3 d-flex justify-content-between align-items-center">
+                            <h6 id="tituloGraficoCentroCusto" class="fw-bold text-dark mb-0">Centro de Custo (Dez/26)
+                            </h6>
                         </div>
-                        <div class="card-body">
-                            <div style="position: relative; height: 260px; width: 100%;">
+                        <div class="card-body py-2 px-3">
+                            <div style="position: relative; height: 230px; width: 100%;">
                                 <canvas id="graficoDespesasCentroCusto"></canvas>
                             </div>
                         </div>
