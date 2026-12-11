@@ -221,7 +221,7 @@ function renderizarGraficoDespesasCategoria(lancamentos) {
     const [anoAlvo, mesNumAlvo] = mesAlvo.split('-');
     const tituloCat = document.getElementById('tituloGraficoCategoria');
     if (tituloCat) {
-        tituloCat.textContent = `🍩 Por Categoria (${mesesNomes[parseInt(mesNumAlvo, 10) - 1]}/${anoAlvo.slice(-2)})`;
+        tituloCat.textContent = ` Por Categorias (${mesesNomes[parseInt(mesNumAlvo, 10) - 1]}/${anoAlvo.slice(-2)})`;
     }
 
     const mapaCategorias = new Map();
@@ -257,8 +257,8 @@ function renderizarGraficoDespesasCategoria(lancamentos) {
             cutout: '62%',
             plugins: {
                 legend: {
-                    position: 'right',
-                    labels: { boxWidth: 12, font: { size: 11 } }
+                    position: 'bottom',
+                    labels: { boxWidth: 10, font: { size: 11 } }
                 },
                 tooltip: {
                     callbacks: {
@@ -272,6 +272,7 @@ function renderizarGraficoDespesasCategoria(lancamentos) {
         }
     });
 }
+
 
 function renderizarGraficoDespesasCentroCusto(lancamentos) {
     const ctx = document.getElementById('graficoDespesasCentroCusto');
