@@ -291,7 +291,7 @@ function renderizarGraficoDespesasCentroCusto(lancamentos) {
     const [anoAlvo, mesNumAlvo] = mesAlvo.split('-');
     const tituloCC = document.getElementById('tituloGraficoCentroCusto');
     if (tituloCC) {
-        tituloCC.textContent = `Centro de Custo (${mesesNomes[parseInt(mesNumAlvo, 10) - 1]}/${anoAlvo.slice(-2)})`;
+        tituloCC.textContent = `Por Centro de Custo (${mesesNomes[parseInt(mesNumAlvo, 10) - 1]}/${anoAlvo.slice(-2)})`;
     }
 
     const mapaCentroCusto = new Map();
