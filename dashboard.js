@@ -85,6 +85,7 @@ function formatarMoeda(valor) {
 // =========================================================================
 let chartEvolucaoMensal = null;
 let chartDespesasCategoria = null;
+let chartDespesasCentroCusto = null;
 
 async function carregarGraficosDashboard(token) {
     if (typeof Chart === 'undefined') {
@@ -103,6 +104,7 @@ async function carregarGraficosDashboard(token) {
 
         renderizarGraficoEvolucaoMensal(lancamentos);
         renderizarGraficoDespesasCategoria(lancamentos);
+        renderizarGraficoDespesasCentroCusto(lancamentos);
     } catch (e) {
         console.error('Erro ao carregar dados para gráficos do dashboard:', e);
     }
@@ -138,7 +140,7 @@ function renderizarGraficoEvolucaoMensal(lancamentos) {
 
     const tituloEvolucao = document.getElementById('tituloGraficoEvolucao');
     if (tituloEvolucao) {
-        tituloEvolucao.textContent = '📈 Projeção Mensal: Receitas vs. Despesas (Mês Atual + 5 Meses)';
+        tituloEvolucao.textContent = '📈 Projeção: Receitas vs. Despesas';
     }
 
     const receitasPorMes = chavesMeses.map(() => 0);
@@ -257,6 +259,76 @@ function renderizarGraficoDespesasCategoria(lancamentos) {
                 legend: {
                     position: 'right',
                     labels: { boxWidth: 12, font: { size: 11 } }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: context => {
+                            if (!ordenado.length) return ' Nenhuma despesa lançada';
+                            return ` ${context.label}: ${formatarMoeda(context.raw)}`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+function renderizarGraficoDespesasCentroCusto(lancamentos) {
+    const ctx = document.getElementById('graficoDespesasCentroCusto');
+    if (!ctx) return;
+
+    const mesesNomes = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+    const despesas = lancamentos.filter(l => l.tipoLancamento === 'DESPESA');
+
+    const hoje = new Date();
+    const mesHoje = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
+    const mesesDespesas = Array.from(new Set(despesas.map(extrairMesAno).filter(Boolean))).sort();
+
+    const mesAlvo = mesesDespesas.includes(mesHoje)
+        ? mesHoje
+        : (mesesDespesas.at(-1) || mesHoje);
+
+    const [anoAlvo, mesNumAlvo] = mesAlvo.split('-');
+    const tituloCC = document.getElementById('tituloGraficoCentroCusto');
+    if (tituloCC) {
+        tituloCC.textContent = `Centro de Custo (${mesesNomes[parseInt(mesNumAlvo, 10) - 1]}/${anoAlvo.slice(-2)})`;
+    }
+
+    const mapaCentroCusto = new Map();
+    despesas.forEach(l => {
+        if (extrairMesAno(l) !== mesAlvo) return;
+        const nomeCC = l.centroCusto ? l.centroCusto.nome : 'Sem Centro de Custo';
+        mapaCentroCusto.set(nomeCC, (mapaCentroCusto.get(nomeCC) || 0) + Number(l.valor || 0));
+    });
+
+    const ordenado = Array.from(mapaCentroCusto.entries()).sort((a, b) => b[1] - a[1]);
+    const labels = ordenado.length ? ordenado.map(e => e[0]) : ['Sem despesas no período'];
+    const valores = ordenado.length ? ordenado.map(e => e[1]) : [0.0001];
+    const cores = ordenado.length
+        ? ['#6f42c1', '#0dcaf0', '#20c997', '#fd7e14', '#0d6efd', '#dc3545', '#ffc107', '#6c757d']
+        : ['#e9ecef'];
+
+    if (chartDespesasCentroCusto) chartDespesasCentroCusto.destroy();
+
+    chartDespesasCentroCusto = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels,
+            datasets: [{
+                data: valores,
+                backgroundColor: cores,
+                borderWidth: 2,
+                borderColor: '#ffffff'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '62%',
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { boxWidth: 10, font: { size: 11 } }
                 },
                 tooltip: {
                     callbacks: {
