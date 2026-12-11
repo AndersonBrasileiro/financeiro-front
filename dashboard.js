@@ -221,7 +221,7 @@ function renderizarGraficoDespesasCategoria(lancamentos) {
     const [anoAlvo, mesNumAlvo] = mesAlvo.split('-');
     const tituloCat = document.getElementById('tituloGraficoCategoria');
     if (tituloCat) {
-        tituloCat.textContent = `🍩 Despesas por Categoria (${mesesNomes[parseInt(mesNumAlvo, 10) - 1]}/${anoAlvo.slice(-2)})`;
+        tituloCat.textContent = `🍩 Por Categoria (${mesesNomes[parseInt(mesNumAlvo, 10) - 1]}/${anoAlvo.slice(-2)})`;
     }
 
     const mapaCategorias = new Map();
