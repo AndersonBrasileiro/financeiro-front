@@ -1,21 +1,21 @@
 document.addEventListener('DOMContentLoaded', async () => {
-    // 1. Recupera o Token JWT que salvamos no momento do login
     const token = localStorage.getItem('token_financas');
 
-    // 2. PROTEÇÃO DA TELA: Se o usuário tentar entrar no painel sem ter feito login, expulsa ele de volta
     if (!token) {
         alert('Acesso negado. Por favor, faça login primeiro!');
         window.location.href = 'index.html';
         return;
     }
 
-    // 🌟 ATALHOS DE NAVEGAÇÃO NOS CARDS PRINCIPAIS
+    // Atalhos de navegação nos cards principais
     vincularLinkCard('txtSaldoAtual', 'contas.html', 'Ver Contas Bancárias');
     vincularLinkCard('txtTotalReceber', 'receber.html', 'Ir para Contas a Receber');
     vincularLinkCard('txtTotalPagar', 'pagar.html', 'Ir para Contas a Pagar');
 
+    // Carrega os gráficos em paralelo sem atrasar os 4 cards superiores
+    carregarGraficosDashboard(token);
+
     try {
-        // 3. REQUISIÇÃO PROTEGIDA MULTI-TENANT: Bate na rota genérica e o Java identifica quem é pelo Token!
         const response = await fetch(`${API_BASE_URL}/dashboard`, {
             method: 'GET',
             headers: {
@@ -27,17 +27,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (response.ok) {
             const dados = await response.json();
 
-            // 🌟 CORREÇÃO CIRÚRGICA: Ajustando a captura para anular a inversão de chaves do JSON
             const saldoDisponivel = dados.saldoDisponivel || dados.saldo_disponivel || dados.saldoAtual || dados.saldo || 0;
-
-            // Invertemos a leitura das propriedades para bater com o valor real enviado pelo Java
             const pagar = dados.totalContasPagarEmAberto ?? dados.total_contas_receber_em_aberto ?? 0;
             const receber = dados.totalContasReceberEmAberto ?? dados.total_contas_pagar_em_aberto ?? 0;
-
-            // 🧮 CORREÇÃO DA MATEMÁTICA NO FRONT: Saldo Disponível + Receber - Pagar
             const projetado = saldoDisponivel + receber - pagar;
 
-            // 4. ATUALIZAÇÃO DINÂMICA SIMULTÂNEA: Injeta nos cards corretos do HTML!
             if (document.getElementById('txtSaldoAtual')) document.getElementById('txtSaldoAtual').textContent = formatarMoeda(saldoDisponivel);
             if (document.getElementById('txtTotalReceber')) document.getElementById('txtTotalReceber').textContent = formatarMoeda(receber);
             if (document.getElementById('txtTotalPagar')) document.getElementById('txtTotalPagar').textContent = formatarMoeda(pagar);
@@ -45,17 +39,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         } else {
             console.error('Erro ao buscar dados do dashboard:', response.status);
         }
-
-        // 5. CARREGA OS GRÁFICOS INTERATIVOS DO DASHBOARD
-        await carregarGraficosDashboard(token);
-
-
     } catch (error) {
         console.error('Erro de conexão com o backend:', error);
     }
 });
 
-// TRANSFORMA O CARD EM UM ATALHO CLICÁVEL COM EFEITO HOVER
 function vincularLinkCard(elementoId, destinoUrl, dicaTitulo) {
     const elementoTexto = document.getElementById(elementoId);
     if (!elementoTexto) return;
@@ -82,13 +70,11 @@ function vincularLinkCard(elementoId, destinoUrl, dicaTitulo) {
     });
 }
 
-// AÇÃO DO BOTÃO SAIR: Limpa o token da memória e faz o logout do sistema
 document.getElementById('btnSair')?.addEventListener('click', () => {
     localStorage.removeItem('token_financas');
     window.location.href = 'index.html';
 });
 
-// FUNÇÃO AUXILIAR: Formata números puros (Ex: 2500) no padrão brasileiro (R$ 2.500,00)
 function formatarMoeda(valor) {
     if (valor === null || valor === undefined) return 'R$ 0,00';
     return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valor);
@@ -101,7 +87,10 @@ let chartEvolucaoMensal = null;
 let chartDespesasCategoria = null;
 
 async function carregarGraficosDashboard(token) {
-    if (typeof Chart === 'undefined') return;
+    if (typeof Chart === 'undefined') {
+        console.warn('Chart.js não foi carregado no dashboard.html.');
+        return;
+    }
 
     try {
         const resp = await fetch(`${API_BASE_URL}/lancamentos`, {
@@ -119,32 +108,47 @@ async function carregarGraficosDashboard(token) {
     }
 }
 
+function extrairMesAno(l) {
+    const dataRef = (l.pago && l.dataPagamento) ? l.dataPagamento : l.dataVencimento;
+    if (!dataRef) return null;
+    if (Array.isArray(dataRef)) {
+        const [ano, mes] = dataRef;
+        return `${ano}-${String(mes).padStart(2, '0')}`;
+    }
+    return dataRef.toString().substring(0, 7);
+}
 function renderizarGraficoEvolucaoMensal(lancamentos) {
     const ctx = document.getElementById('graficoEvolucaoMensal');
     if (!ctx) return;
 
-    const hoje = new Date();
     const mesesNomes = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
-    const chavesMeses = [];
-    const labelsMeses = [];
 
-    // Monta os últimos 6 meses (incluindo o mês atual)
-    for (let i = 5; i >= 0; i--) {
-        const d = new Date(hoje.getFullYear(), hoje.getMonth() - i, 1);
-        const ano = d.getFullYear();
-        const mes = String(d.getMonth() + 1).padStart(2, '0');
-        chavesMeses.push(`${ano}-${mes}`);
-        labelsMeses.push(`${mesesNomes[d.getMonth()]}/${String(ano).slice(-2)}`);
+    const mesesComDados = new Set();
+    lancamentos.forEach(l => {
+        const chave = extrairMesAno(l);
+        if (chave) mesesComDados.add(chave);
+    });
+
+    let chavesMeses = Array.from(mesesComDados).sort().slice(-6);
+
+    if (chavesMeses.length === 0) {
+        const hoje = new Date();
+        for (let i = 5; i >= 0; i--) {
+            const d = new Date(hoje.getFullYear(), hoje.getMonth() - i, 1);
+            chavesMeses.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+        }
     }
+
+    const labelsMeses = chavesMeses.map(chave => {
+        const [ano, mes] = chave.split('-');
+        return `${mesesNomes[parseInt(mes, 10) - 1]}/${ano.slice(-2)}`;
+    });
 
     const receitasPorMes = chavesMeses.map(() => 0);
     const despesasPorMes = chavesMeses.map(() => 0);
 
     lancamentos.forEach(l => {
-        const dataRef = (l.pago && l.dataPagamento) ? l.dataPagamento : l.dataVencimento;
-        if (!dataRef) return;
-
-        const chave = dataRef.substring(0, 7);
+        const chave = extrairMesAno(l);
         const idx = chavesMeses.indexOf(chave);
         if (idx === -1) return;
 
@@ -203,22 +207,32 @@ function renderizarGraficoDespesasCategoria(lancamentos) {
     const ctx = document.getElementById('graficoDespesasCategoria');
     if (!ctx) return;
 
+    const mesesNomes = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+    const despesas = lancamentos.filter(l => l.tipoLancamento === 'DESPESA');
+
     const hoje = new Date();
-    const mesAtualChave = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
+    const mesHoje = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
+    const mesesDespesas = Array.from(new Set(despesas.map(extrairMesAno).filter(Boolean))).sort();
+
+    const mesAlvo = mesesDespesas.includes(mesHoje)
+        ? mesHoje
+        : (mesesDespesas.at(-1) || mesHoje);
+
+    const [anoAlvo, mesNumAlvo] = mesAlvo.split('-');
+    const tituloCat = document.getElementById('tituloGraficoCategoria');
+    if (tituloCat) {
+        tituloCat.textContent = `🍩 Despesas por Categoria (${mesesNomes[parseInt(mesNumAlvo, 10) - 1]}/${anoAlvo.slice(-2)})`;
+    }
 
     const mapaCategorias = new Map();
-
-    lancamentos.forEach(l => {
-        if (l.tipoLancamento !== 'DESPESA') return;
-        const dataRef = (l.pago && l.dataPagamento) ? l.dataPagamento : l.dataVencimento;
-        if (!dataRef || !dataRef.startsWith(mesAtualChave)) return;
-
+    despesas.forEach(l => {
+        if (extrairMesAno(l) !== mesAlvo) return;
         const nomeCat = l.categoria ? l.categoria.nome : 'Sem Categoria';
         mapaCategorias.set(nomeCat, (mapaCategorias.get(nomeCat) || 0) + Number(l.valor || 0));
     });
 
     const ordenado = Array.from(mapaCategorias.entries()).sort((a, b) => b[1] - a[1]);
-    const labels = ordenado.length ? ordenado.map(e => e[0]) : ['Sem despesas no mês'];
+    const labels = ordenado.length ? ordenado.map(e => e[0]) : ['Sem despesas no período'];
     const valores = ordenado.length ? ordenado.map(e => e[1]) : [0.0001];
     const cores = ordenado.length
         ? ['#0d6efd', '#dc3545', '#fd7e14', '#20c997', '#6f42c1', '#ffc107', '#0dcaf0', '#6c757d']
@@ -249,7 +263,7 @@ function renderizarGraficoDespesasCategoria(lancamentos) {
                 tooltip: {
                     callbacks: {
                         label: context => {
-                            if (!ordenado.length) return ' Nenhuma despesa lançada neste mês';
+                            if (!ordenado.length) return ' Nenhuma despesa lançada';
                             return ` ${context.label}: ${formatarMoeda(context.raw)}`;
                         }
                     }
