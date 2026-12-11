@@ -117,32 +117,29 @@ function extrairMesAno(l) {
     }
     return dataRef.toString().substring(0, 7);
 }
+
 function renderizarGraficoEvolucaoMensal(lancamentos) {
     const ctx = document.getElementById('graficoEvolucaoMensal');
     if (!ctx) return;
 
+    const hoje = new Date();
     const mesesNomes = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+    const chavesMeses = [];
+    const labelsMeses = [];
 
-    const mesesComDados = new Set();
-    lancamentos.forEach(l => {
-        const chave = extrairMesAno(l);
-        if (chave) mesesComDados.add(chave);
-    });
-
-    let chavesMeses = Array.from(mesesComDados).sort().slice(-6);
-
-    if (chavesMeses.length === 0) {
-        const hoje = new Date();
-        for (let i = 5; i >= 0; i--) {
-            const d = new Date(hoje.getFullYear(), hoje.getMonth() - i, 1);
-            chavesMeses.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
-        }
+    // Sempre monta a janela fixa: Mês Atual (i = 0) + 5 Meses Futuros (i = 1 a 5)
+    for (let i = 0; i <= 5; i++) {
+        const d = new Date(hoje.getFullYear(), hoje.getMonth() + i, 1);
+        const ano = d.getFullYear();
+        const mes = String(d.getMonth() + 1).padStart(2, '0');
+        chavesMeses.push(`${ano}-${mes}`);
+        labelsMeses.push(`${mesesNomes[d.getMonth()]}/${String(ano).slice(-2)}`);
     }
 
-    const labelsMeses = chavesMeses.map(chave => {
-        const [ano, mes] = chave.split('-');
-        return `${mesesNomes[parseInt(mes, 10) - 1]}/${ano.slice(-2)}`;
-    });
+    const tituloEvolucao = document.getElementById('tituloGraficoEvolucao');
+    if (tituloEvolucao) {
+        tituloEvolucao.textContent = '📈 Projeção Mensal: Receitas vs. Despesas (Mês Atual + 5 Meses)';
+    }
 
     const receitasPorMes = chavesMeses.map(() => 0);
     const despesasPorMes = chavesMeses.map(() => 0);
@@ -202,6 +199,7 @@ function renderizarGraficoEvolucaoMensal(lancamentos) {
         }
     });
 }
+
 
 function renderizarGraficoDespesasCategoria(lancamentos) {
     const ctx = document.getElementById('graficoDespesasCategoria');
