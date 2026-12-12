@@ -387,6 +387,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 despesas = despesas.filter(l => l.pago);
             }
 
+            // Ordena: 1º Data de vencimento crescente -> 2º Descrição (A-Z)
+            despesas.sort((a, b) => {
+                const dataA = (a.dataVencimento || '').toString();
+                const dataB = (b.dataVencimento || '').toString();
+                if (dataA !== dataB) {
+                    return dataA.localeCompare(dataB);
+                }
+                return (a.descricao || '').localeCompare(b.descricao || '', 'pt-BR', { sensitivity: 'base' });
+            });
+
+
             listaDespesasAtual = despesas;
 
             const somaEmAberto = despesas

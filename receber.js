@@ -383,6 +383,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 receitas = receitas.filter(l => l.pago);
             }
 
+            // Ordena: 1º Data de vencimento crescente -> 2º Descrição (A-Z)
+            receitas.sort((a, b) => {
+                const dataA = (a.dataVencimento || '').toString();
+                const dataB = (b.dataVencimento || '').toString();
+                if (dataA !== dataB) {
+                    return dataA.localeCompare(dataB);
+                }
+                return (a.descricao || '').localeCompare(b.descricao || '', 'pt-BR', { sensitivity: 'base' });
+            });
+
             listaReceitasAtual = receitas;
 
             const somaEmAberto = receitas
