@@ -199,7 +199,7 @@ document.addEventListener('DOMContentLoaded', () => {
             alerta.classList.add('alert-danger');
         }
     });
-    // 2. LISTAR CONTAS NA TABELA
+        // 2. LISTAR CONTAS NA TABELA
     async function listarContas() {
         const tabela = document.getElementById('tabelaContas');
 
@@ -220,14 +220,65 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (response.ok) {
                 contasCache = await response.json();
-                contasCache.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' }));
+
+                const normalizar = (texto) => (texto || '')
+                    .toString()
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .toUpperCase()
+                    .replace(/_/g, ' ')
+                    .trim();
+
+                // 1: Corrente, 2: Poupança, 3: Investimentos, 4: Dinheiro, 5: Imóveis, 6: Veículos, 7: Cartão
+                const obterPesoTipo = (tipo) => {
+                    const t = normalizar(tipo);
+                    if (t === 'CORRENTE' || t === 'CONTA CORRENTE') return 1;
+                    if (t === 'POUPANCA') return 2;
+                    if (t === 'INVESTIMENTO' || t === 'INVESTIMENTOS') return 3;
+                    if (t === 'DINHEIRO') return 4;
+                    if (t === 'IMOVEIS' || t === 'IMOVEL') return 5;
+                    if (t === 'VEICULOS' || t === 'VEICULO') return 6;
+                    if (t === 'CARTAO' || t === 'CARTAO DE CREDITO' || t === 'CARTAO CREDITO') return 7;
+                    return 99;
+                };
+
+                // Ordena: 1º pela hierarquia de tipo -> 2º ordem alfabética pelo nome da conta
+                contasCache.sort((a, b) => {
+                    const pesoA = obterPesoTipo(a.tipoConta);
+                    const pesoB = obterPesoTipo(b.tipoConta);
+                    if (pesoA !== pesoB) {
+                        return pesoA - pesoB;
+                    }
+                    return a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' });
+                });
+
+                // Cálculo dos Totalizadores (Saldo Geral e Saldo Liquidez)
+                const tiposLiquidez = ['CORRENTE', 'CONTA CORRENTE', 'POUPANCA', 'INVESTIMENTO', 'INVESTIMENTOS', 'DINHEIRO'];
+
+                let saldoGeral = 0;
+                let saldoLiquidez = 0;
+
+                contasCache.forEach(conta => {
+                    const valor = Number(conta.saldoAtual || 0);
+                    const tipoNorm = normalizar(conta.tipoConta);
+
+                    saldoGeral += valor;
+                    if (tiposLiquidez.includes(tipoNorm)) {
+                        saldoLiquidez += valor;
+                    }
+                });
+
+                const elLiquidez = document.getElementById('txtSaldoLiquidez');
+                const elGeral = document.getElementById('txtSaldoGeral');
+                if (elLiquidez) elLiquidez.textContent = formatarMoeda(saldoLiquidez);
+                if (elGeral) elGeral.textContent = formatarMoeda(saldoGeral);
+
                 tabela.innerHTML = '';
 
                 if (contasCache.length === 0) {
                     tabela.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-3">Nenhuma conta cadastrada para este usuário.</td></tr>`;
                     return;
                 }
-
                 const svgCadeadoFechado = `<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/></svg>`;
                 const svgCadeadoAberto = `<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5V6.75a4.5 4.5 0 119 0v3.75M3.75 21.75h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H3.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/></svg>`;
                 const svgEditar = `<svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z"/></svg>`;
