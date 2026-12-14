@@ -28,17 +28,6 @@ function atualizarValoresCardsSuperior() {
     const apenasLiquidez = switchLiquidez ? switchLiquidez.checked : false;
     const tiposLiquidez = ['CORRENTE', 'CONTA CORRENTE', 'POUPANCA', 'INVESTIMENTO', 'INVESTIMENTOS', 'DINHEIRO'];
 
-    const switchCC = document.getElementById('switchCentroCustoDash');
-    if (switchCC) {
-        switchCC.checked = localStorage.getItem('dash_grafico_centro_custo') === 'true';
-        switchCC.addEventListener('change', (e) => {
-            localStorage.setItem('dash_grafico_centro_custo', e.target.checked);
-            renderizarGraficoDespesasUnificado(lancamentosDashCache);
-        });
-    }
-
-
-    // 1. Calcula Saldo Disponível (Geral ou Liquidez)
     let saldoCalculado = 0;
     contasDashCache.forEach(conta => {
         const valor = Number(conta.saldoAtual || 0);
@@ -47,7 +36,6 @@ function atualizarValoresCardsSuperior() {
         }
     });
 
-    // 2. Calcula A Receber e A Pagar em aberto (Mês Atual ou Hoje)
     const apenasHoje = localStorage.getItem('dash_filtro_hoje') === 'true';
     const agora = new Date();
     const hojeISO = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}-${String(agora.getDate()).padStart(2, '0')}`;
@@ -57,7 +45,7 @@ function atualizarValoresCardsSuperior() {
     let somaPagar = 0;
 
     lancamentosDashCache.forEach(l => {
-        if (l.pago) return; // Apenas em aberto
+        if (l.pago) return;
         const dtVenc = extrairDataVencimentoISO(l);
         if (!dtVenc) return;
 
@@ -78,7 +66,6 @@ function atualizarValoresCardsSuperior() {
     totalPagarDash = somaPagar;
     const projetado = saldoCalculado + totalReceberDash - totalPagarDash;
 
-    // Atualiza textos dos 4 cards
     const tituloSaldo = document.getElementById('tituloCardSaldo');
     const subtituloSaldo = document.getElementById('subtituloCardSaldo');
     if (tituloSaldo) tituloSaldo.textContent = apenasLiquidez ? 'Saldo Liquidez' : 'Saldo Disponível';
@@ -99,7 +86,6 @@ function atualizarValoresCardsSuperior() {
 
     if (document.getElementById('txtSaldoProjetado')) document.getElementById('txtSaldoProjetado').textContent = formatarMoeda(projetado);
 }
-
 document.addEventListener('DOMContentLoaded', async () => {
     const token = localStorage.getItem('token_financas');
 
@@ -109,7 +95,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
     }
 
-    // Restaura estado salvo do interruptor Liquidez
     const switchEl = document.getElementById('switchLiquidezDash');
     if (switchEl) {
         switchEl.checked = localStorage.getItem('dash_filtro_liquidez') === 'true';
@@ -120,7 +105,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    // Sincroniza os dois interruptores "Hoje" (A Receber e A Pagar)
     const switchesHoje = document.querySelectorAll('.switch-hoje-dash');
     const estadoHojeSalvo = localStorage.getItem('dash_filtro_hoje') === 'true';
     switchesHoje.forEach(sw => {
@@ -134,7 +118,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     });
 
-    // Atalhos de navegação nos cards principais
+    const switchCC = document.getElementById('switchCentroCustoDash');
+    if (switchCC) {
+        switchCC.checked = localStorage.getItem('dash_grafico_centro_custo') === 'true';
+        switchCC.addEventListener('change', (e) => {
+            localStorage.setItem('dash_grafico_centro_custo', e.target.checked);
+            renderizarGraficoDespesasUnificado(lancamentosDashCache);
+        });
+    }
+
     vincularLinkCard('txtSaldoAtual', 'contas.html', 'Ver Contas Bancárias');
     vincularLinkCard('txtTotalReceber', 'receber.html', 'Ir para Contas a Receber');
     vincularLinkCard('txtTotalPagar', 'pagar.html', 'Ir para Contas a Pagar');
@@ -210,15 +202,8 @@ function formatarMoeda(valor) {
     if (valor === null || valor === undefined) return 'R$ 0,00';
     return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valor);
 }
-
-// =========================================================================
-// GRÁFICOS INTERATIVOS DO DASHBOARD (CHART.JS)
-// =========================================================================
 let chartEvolucaoMensal = null;
-let chartDespesasCategoria = null;
-let chartDespesasCentroCusto = null;
-
-
+let chartDespesasUnificado = null;
 
 function extrairMesAno(l) {
     const dataRef = (l.pago && l.dataPagamento) ? l.dataPagamento : l.dataVencimento;
@@ -239,7 +224,6 @@ function renderizarGraficoEvolucaoMensal(lancamentos) {
     const chavesMeses = [];
     const labelsMeses = [];
 
-    // Janela fixa: 2 meses anteriores (-2, -1) + Mês Atual (0) + 3 meses futuros (+1, +2, +3)
     for (let i = -2; i <= 3; i++) {
         const d = new Date(hoje.getFullYear(), hoje.getMonth() + i, 1);
         const ano = d.getFullYear();
@@ -336,7 +320,7 @@ function renderizarGraficoEvolucaoMensal(lancamentos) {
                     callbacks: {
                         label: context => {
                             const val = Number(context.raw || 0);
-                            if (val === 0) return null; // Oculta linhas zeradas no tooltip
+                            if (val === 0) return null;
                             return ` ${context.dataset.label}: ${formatarMoeda(val)}`;
                         },
                         footer: items => {
@@ -364,11 +348,6 @@ function renderizarGraficoEvolucaoMensal(lancamentos) {
         }
     });
 }
-
-
-
-let chartDespesasUnificado = null;
-
 function renderizarGraficoDespesasUnificado(lancamentos) {
     const ctx = document.getElementById('graficoDespesasUnificado');
     if (!ctx) return;
@@ -448,4 +427,3 @@ function renderizarGraficoDespesasUnificado(lancamentos) {
         }
     });
 }
-
