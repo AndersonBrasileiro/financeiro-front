@@ -1,4 +1,5 @@
 let contasDashCache = [];
+let lancamentosDashCache = [];
 let totalReceberDash = 0;
 let totalPagarDash = 0;
 
@@ -12,16 +13,22 @@ function normalizarTextoDash(texto) {
         .trim();
 }
 
+function extrairDataVencimentoISO(l) {
+    const dt = l.dataVencimento;
+    if (!dt) return '';
+    if (Array.isArray(dt)) {
+        const [ano, mes, dia] = dt;
+        return `${ano}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+    }
+    return dt.toString().split('T')[0];
+}
+
 function atualizarValoresCardsSuperior() {
     const switchLiquidez = document.getElementById('switchLiquidezDash');
-    const tituloEl = document.getElementById('tituloCardSaldo');
-    const subtituloEl = document.getElementById('subtituloCardSaldo');
-    const saldoEl = document.getElementById('txtSaldoAtual');
-    const projetadoEl = document.getElementById('txtSaldoProjetado');
-
     const apenasLiquidez = switchLiquidez ? switchLiquidez.checked : false;
     const tiposLiquidez = ['CORRENTE', 'CONTA CORRENTE', 'POUPANCA', 'INVESTIMENTO', 'INVESTIMENTOS', 'DINHEIRO'];
 
+    // 1. Calcula Saldo Disponível (Geral ou Liquidez)
     let saldoCalculado = 0;
     contasDashCache.forEach(conta => {
         const valor = Number(conta.saldoAtual || 0);
@@ -30,12 +37,57 @@ function atualizarValoresCardsSuperior() {
         }
     });
 
+    // 2. Calcula A Receber e A Pagar em aberto (Mês Atual ou Hoje)
+    const apenasHoje = localStorage.getItem('dash_filtro_hoje') === 'true';
+    const agora = new Date();
+    const hojeISO = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}-${String(agora.getDate()).padStart(2, '0')}`;
+    const mesAtualISO = hojeISO.substring(0, 7);
+
+    let somaReceber = 0;
+    let somaPagar = 0;
+
+    lancamentosDashCache.forEach(l => {
+        if (l.pago) return; // Apenas em aberto
+        const dtVenc = extrairDataVencimentoISO(l);
+        if (!dtVenc) return;
+
+        const dentroDoFiltro = apenasHoje
+            ? dtVenc === hojeISO
+            : dtVenc.startsWith(mesAtualISO);
+
+        if (!dentroDoFiltro) return;
+
+        if (l.tipoLancamento === 'RECEITA') {
+            somaReceber += Number(l.valor || 0);
+        } else if (l.tipoLancamento === 'DESPESA') {
+            somaPagar += Number(l.valor || 0);
+        }
+    });
+
+    totalReceberDash = somaReceber;
+    totalPagarDash = somaPagar;
     const projetado = saldoCalculado + totalReceberDash - totalPagarDash;
 
-    if (tituloEl) tituloEl.textContent = apenasLiquidez ? 'Saldo Liquidez' : 'Saldo Disponível';
-    if (subtituloEl) subtituloEl.textContent = apenasLiquidez ? 'Corrente, poupança, invest. e dinheiro' : 'Total disponível em contas';
-    if (saldoEl) saldoEl.textContent = formatarMoeda(saldoCalculado);
-    if (projetadoEl) projetadoEl.textContent = formatarMoeda(projetado);
+    // Atualiza textos dos 4 cards
+    const tituloSaldo = document.getElementById('tituloCardSaldo');
+    const subtituloSaldo = document.getElementById('subtituloCardSaldo');
+    if (tituloSaldo) tituloSaldo.textContent = apenasLiquidez ? 'Saldo Liquidez' : 'Saldo Disponível';
+    if (subtituloSaldo) subtituloSaldo.textContent = apenasLiquidez ? 'Corrente, poupança, invest. e dinheiro' : 'Total disponível em contas';
+    if (document.getElementById('txtSaldoAtual')) document.getElementById('txtSaldoAtual').textContent = formatarMoeda(saldoCalculado);
+
+    const tituloRec = document.getElementById('tituloCardReceber');
+    const subtituloRec = document.getElementById('subtituloCardReceber');
+    if (tituloRec) tituloRec.textContent = apenasHoje ? 'A Receber (Hoje)' : 'A Receber (Mês)';
+    if (subtituloRec) subtituloRec.textContent = apenasHoje ? 'Vencendo hoje em aberto' : 'Em aberto no mês atual';
+    if (document.getElementById('txtTotalReceber')) document.getElementById('txtTotalReceber').textContent = formatarMoeda(totalReceberDash);
+
+    const tituloPag = document.getElementById('tituloCardPagar');
+    const subtituloPag = document.getElementById('subtituloCardPagar');
+    if (tituloPag) tituloPag.textContent = apenasHoje ? 'A Pagar (Hoje)' : 'A Pagar (Mês)';
+    if (subtituloPag) subtituloPag.textContent = apenasHoje ? 'Vencendo hoje em aberto' : 'Em aberto no mês atual';
+    if (document.getElementById('txtTotalPagar')) document.getElementById('txtTotalPagar').textContent = formatarMoeda(totalPagarDash);
+
+    if (document.getElementById('txtSaldoProjetado')) document.getElementById('txtSaldoProjetado').textContent = formatarMoeda(projetado);
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -58,24 +110,35 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
+    // Sincroniza os dois interruptores "Hoje" (A Receber e A Pagar)
+    const switchesHoje = document.querySelectorAll('.switch-hoje-dash');
+    const estadoHojeSalvo = localStorage.getItem('dash_filtro_hoje') === 'true';
+    switchesHoje.forEach(sw => {
+        sw.checked = estadoHojeSalvo;
+        sw.addEventListener('change', (e) => {
+            e.stopPropagation();
+            const novoEstado = e.target.checked;
+            localStorage.setItem('dash_filtro_hoje', novoEstado);
+            switchesHoje.forEach(outro => { outro.checked = novoEstado; });
+            atualizarValoresCardsSuperior();
+        });
+    });
+
     // Atalhos de navegação nos cards principais
     vincularLinkCard('txtSaldoAtual', 'contas.html', 'Ver Contas Bancárias');
     vincularLinkCard('txtTotalReceber', 'receber.html', 'Ir para Contas a Receber');
     vincularLinkCard('txtTotalPagar', 'pagar.html', 'Ir para Contas a Pagar');
 
-    // Carrega os gráficos em paralelo sem atrasar os 4 cards superiores
-    carregarGraficosDashboard(token);
-
     try {
-        const [respDash, respContas] = await Promise.all([
-            fetch(`${API_BASE_URL}/dashboard`, {
+        const [respContas, respLanc] = await Promise.all([
+            fetch(`${API_BASE_URL}/contas`, {
                 method: 'GET',
                 headers: {
                     'Authorization': `Bearer ${token}`,
                     'Content-Type': 'application/json'
                 }
             }),
-            fetch(`${API_BASE_URL}/contas`, {
+            fetch(`${API_BASE_URL}/lancamentos`, {
                 method: 'GET',
                 headers: {
                     'Authorization': `Bearer ${token}`,
@@ -88,30 +151,20 @@ document.addEventListener('DOMContentLoaded', async () => {
             contasDashCache = await respContas.json();
         }
 
-        if (respDash.ok) {
-            const dados = await respDash.json();
-
-            totalPagarDash = dados.totalContasPagarEmAberto ?? dados.total_contas_receber_em_aberto ?? 0;
-            totalReceberDash = dados.totalContasReceberEmAberto ?? dados.total_contas_pagar_em_aberto ?? 0;
-
-            if (document.getElementById('txtTotalReceber')) document.getElementById('txtTotalReceber').textContent = formatarMoeda(totalReceberDash);
-            if (document.getElementById('txtTotalPagar')) document.getElementById('txtTotalPagar').textContent = formatarMoeda(totalPagarDash);
-
-            // Se /contas não respondeu, usa o saldoDisponivel vindo de /dashboard como fallback
-            if (!contasDashCache.length) {
-                const saldoFallback = dados.saldoDisponivel || dados.saldo_disponivel || dados.saldoAtual || dados.saldo || 0;
-                contasDashCache = [{ tipoConta: 'CORRENTE', saldoAtual: saldoFallback }];
+        if (respLanc.ok) {
+            lancamentosDashCache = await respLanc.json();
+            if (typeof Chart !== 'undefined') {
+                renderizarGraficoEvolucaoMensal(lancamentosDashCache);
+                renderizarGraficoDespesasCategoria(lancamentosDashCache);
+                renderizarGraficoDespesasCentroCusto(lancamentosDashCache);
             }
-
-            atualizarValoresCardsSuperior();
-        } else {
-            console.error('Erro ao buscar dados do dashboard:', respDash.status);
         }
+
+        atualizarValoresCardsSuperior();
     } catch (error) {
         console.error('Erro de conexão com o backend:', error);
     }
 });
-
 
 function vincularLinkCard(elementoId, destinoUrl, dicaTitulo) {
     const elementoTexto = document.getElementById(elementoId);
@@ -156,28 +209,7 @@ let chartEvolucaoMensal = null;
 let chartDespesasCategoria = null;
 let chartDespesasCentroCusto = null;
 
-async function carregarGraficosDashboard(token) {
-    if (typeof Chart === 'undefined') {
-        console.warn('Chart.js não foi carregado no dashboard.html.');
-        return;
-    }
 
-    try {
-        const resp = await fetch(`${API_BASE_URL}/lancamentos`, {
-            method: 'GET',
-            headers: { 'Authorization': `Bearer ${token}` }
-        });
-
-        if (!resp.ok) return;
-        const lancamentos = await resp.json();
-
-        renderizarGraficoEvolucaoMensal(lancamentos);
-        renderizarGraficoDespesasCategoria(lancamentos);
-        renderizarGraficoDespesasCentroCusto(lancamentos);
-    } catch (e) {
-        console.error('Erro ao carregar dados para gráficos do dashboard:', e);
-    }
-}
 
 function extrairMesAno(l) {
     const dataRef = (l.pago && l.dataPagamento) ? l.dataPagamento : l.dataVencimento;

@@ -117,15 +117,21 @@
 
             <!-- 📊 CARDS DE RESUMO COMPACTOS -->
             <div class="row g-3 mb-3">
-                                <!-- 1. Saldo Atual Consolidado -->
+                <!-- 1. Saldo Atual Consolidado -->
                 <div class="col-12 col-sm-6 col-xl-3">
                     <div class="card border-0 shadow-sm h-100 bg-white">
                         <div class="card-body py-3 px-4">
                             <div class="d-flex justify-content-between align-items-center">
-                                <span id="tituloCardSaldo" class="text-muted small text-uppercase fw-bold">Saldo Disponível</span>
-                                <div class="form-check form-switch m-0 d-flex align-items-center gap-1" onclick="event.stopPropagation()" title="Mostrar apenas Corrente, Poupança, Investimentos e Dinheiro">
-                                    <input class="form-check-input" type="checkbox" role="switch" id="switchLiquidezDash" style="cursor: pointer;">
-                                    <label class="form-check-label small text-muted fw-semibold" for="switchLiquidezDash" style="cursor: pointer; font-size: 0.75rem;">Liquidez</label>
+                                <span id="tituloCardSaldo" class="text-muted small text-uppercase fw-bold">Saldo
+                                    Disponível</span>
+                                <div class="form-check form-switch m-0 d-flex align-items-center gap-1"
+                                    onclick="event.stopPropagation()"
+                                    title="Mostrar apenas Corrente, Poupança, Investimentos e Dinheiro">
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        id="switchLiquidezDash" style="cursor: pointer;">
+                                    <label class="form-check-label small text-muted fw-semibold"
+                                        for="switchLiquidezDash"
+                                        style="cursor: pointer; font-size: 0.75rem;">Liquidez</label>
                                 </div>
                             </div>
                             <h3 id="txtSaldoAtual" class="fw-bold text-primary my-1">R$ 0,00</h3>
@@ -135,24 +141,44 @@
                 </div>
 
 
-                <!-- 2. Contas a Receber em Aberto (Entradas) -->
+                <!-- 2. Contas a Receber (Em Aberto) -->
                 <div class="col-12 col-sm-6 col-xl-3">
                     <div class="card border-0 shadow-sm h-100 bg-white">
                         <div class="card-body py-3 px-4">
-                            <span class="text-muted small text-uppercase fw-bold">A Receber (Em Aberto)</span>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span id="tituloCardReceber" class="text-muted small text-uppercase fw-bold">A Receber
+                                    (Mês)</span>
+                                <div class="form-check form-switch m-0 d-flex align-items-center gap-1"
+                                    onclick="event.stopPropagation()" title="Alternar entre Mês Atual e Hoje">
+                                    <input class="form-check-input switch-hoje-dash" type="checkbox" role="switch"
+                                        id="switchHojeReceber" style="cursor: pointer;">
+                                    <label class="form-check-label small text-muted fw-semibold" for="switchHojeReceber"
+                                        style="cursor: pointer; font-size: 0.75rem;">Hoje</label>
+                                </div>
+                            </div>
                             <h3 id="txtTotalReceber" class="fw-bold text-success my-1">R$ 0,00</h3>
-                            <p class="text-muted small mb-0">Previsão de entradas</p>
+                            <p id="subtituloCardReceber" class="text-muted small mb-0">Em aberto no mês atual</p>
                         </div>
                     </div>
                 </div>
 
-                <!-- 3. Contas a Pagar em Aberto (Saídas) -->
+                <!-- 3. Contas a Pagar (Em Aberto) -->
                 <div class="col-12 col-sm-6 col-xl-3">
                     <div class="card border-0 shadow-sm h-100 bg-white">
                         <div class="card-body py-3 px-4">
-                            <span class="text-muted small text-uppercase fw-bold">A Pagar (Em Aberto)</span>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span id="tituloCardPagar" class="text-muted small text-uppercase fw-bold">A Pagar
+                                    (Mês)</span>
+                                <div class="form-check form-switch m-0 d-flex align-items-center gap-1"
+                                    onclick="event.stopPropagation()" title="Alternar entre Mês Atual e Hoje">
+                                    <input class="form-check-input switch-hoje-dash" type="checkbox" role="switch"
+                                        id="switchHojePagar" style="cursor: pointer;">
+                                    <label class="form-check-label small text-muted fw-semibold" for="switchHojePagar"
+                                        style="cursor: pointer; font-size: 0.75rem;">Hoje</label>
+                                </div>
+                            </div>
                             <h3 id="txtTotalPagar" class="fw-bold text-danger my-1">R$ 0,00</h3>
-                            <p class="text-muted small mb-0">Compromissos pendentes</p>
+                            <p id="subtituloCardPagar" class="text-muted small mb-0">Em aberto no mês atual</p>
                         </div>
                     </div>
                 </div>
