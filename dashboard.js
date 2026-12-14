@@ -28,6 +28,16 @@ function atualizarValoresCardsSuperior() {
     const apenasLiquidez = switchLiquidez ? switchLiquidez.checked : false;
     const tiposLiquidez = ['CORRENTE', 'CONTA CORRENTE', 'POUPANCA', 'INVESTIMENTO', 'INVESTIMENTOS', 'DINHEIRO'];
 
+    const switchCC = document.getElementById('switchCentroCustoDash');
+    if (switchCC) {
+        switchCC.checked = localStorage.getItem('dash_grafico_centro_custo') === 'true';
+        switchCC.addEventListener('change', (e) => {
+            localStorage.setItem('dash_grafico_centro_custo', e.target.checked);
+            renderizarGraficoDespesasUnificado(lancamentosDashCache);
+        });
+    }
+
+
     // 1. Calcula Saldo Disponível (Geral ou Liquidez)
     let saldoCalculado = 0;
     contasDashCache.forEach(conta => {
@@ -155,8 +165,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             lancamentosDashCache = await respLanc.json();
             if (typeof Chart !== 'undefined') {
                 renderizarGraficoEvolucaoMensal(lancamentosDashCache);
-                renderizarGraficoDespesasCategoria(lancamentosDashCache);
-                renderizarGraficoDespesasCentroCusto(lancamentosDashCache);
+                renderizarGraficoDespesasUnificado(lancamentosDashCache);
             }
         }
 
@@ -358,10 +367,13 @@ function renderizarGraficoEvolucaoMensal(lancamentos) {
 
 
 
-function renderizarGraficoDespesasCategoria(lancamentos) {
-    const ctx = document.getElementById('graficoDespesasCategoria');
+let chartDespesasUnificado = null;
+
+function renderizarGraficoDespesasUnificado(lancamentos) {
+    const ctx = document.getElementById('graficoDespesasUnificado');
     if (!ctx) return;
 
+    const porCentroCusto = document.getElementById('switchCentroCustoDash')?.checked || false;
     const mesesNomes = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
     const despesas = lancamentos.filter(l => l.tipoLancamento === 'DESPESA');
 
@@ -374,28 +386,37 @@ function renderizarGraficoDespesasCategoria(lancamentos) {
         : (mesesDespesas.at(-1) || mesHoje);
 
     const [anoAlvo, mesNumAlvo] = mesAlvo.split('-');
-    const tituloCat = document.getElementById('tituloGraficoCategoria');
-    if (tituloCat) {
-        tituloCat.textContent = ` Por Categorias (${mesesNomes[parseInt(mesNumAlvo, 10) - 1]}/${anoAlvo.slice(-2)})`;
+    const sufixoMes = `(${mesesNomes[parseInt(mesNumAlvo, 10) - 1]}/${anoAlvo.slice(-2)})`;
+
+    const tituloEl = document.getElementById('tituloGraficoDespesas');
+    if (tituloEl) {
+        tituloEl.textContent = porCentroCusto
+            ? `🏢 Por Centro de Custo ${sufixoMes}`
+            : `📁 Por Categorias ${sufixoMes}`;
     }
 
-    const mapaCategorias = new Map();
+    const mapa = new Map();
     despesas.forEach(l => {
         if (extrairMesAno(l) !== mesAlvo) return;
-        const nomeCat = l.categoria ? l.categoria.nome : 'Sem Categoria';
-        mapaCategorias.set(nomeCat, (mapaCategorias.get(nomeCat) || 0) + Number(l.valor || 0));
+        const chave = porCentroCusto
+            ? (l.centroCusto ? l.centroCusto.nome : 'Sem Centro de Custo')
+            : (l.categoria ? l.categoria.nome : 'Sem Categoria');
+        mapa.set(chave, (mapa.get(chave) || 0) + Number(l.valor || 0));
     });
 
-    const ordenado = Array.from(mapaCategorias.entries()).sort((a, b) => b[1] - a[1]);
+    const ordenado = Array.from(mapa.entries()).sort((a, b) => b[1] - a[1]);
     const labels = ordenado.length ? ordenado.map(e => e[0]) : ['Sem despesas no período'];
     const valores = ordenado.length ? ordenado.map(e => e[1]) : [0.0001];
+
+    const paletaCategorias = ['#0d6efd', '#dc3545', '#fd7e14', '#20c997', '#6f42c1', '#ffc107', '#0dcaf0', '#6c757d'];
+    const paletaCentros = ['#6f42c1', '#0dcaf0', '#20c997', '#fd7e14', '#0d6efd', '#dc3545', '#ffc107', '#6c757d'];
     const cores = ordenado.length
-        ? ['#0d6efd', '#dc3545', '#fd7e14', '#20c997', '#6f42c1', '#ffc107', '#0dcaf0', '#6c757d']
+        ? (porCentroCusto ? paletaCentros : paletaCategorias)
         : ['#e9ecef'];
 
-    if (chartDespesasCategoria) chartDespesasCategoria.destroy();
+    if (chartDespesasUnificado) chartDespesasUnificado.destroy();
 
-    chartDespesasCategoria = new Chart(ctx, {
+    chartDespesasUnificado = new Chart(ctx, {
         type: 'doughnut',
         data: {
             labels,
@@ -428,73 +449,3 @@ function renderizarGraficoDespesasCategoria(lancamentos) {
     });
 }
 
-
-function renderizarGraficoDespesasCentroCusto(lancamentos) {
-    const ctx = document.getElementById('graficoDespesasCentroCusto');
-    if (!ctx) return;
-
-    const mesesNomes = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
-    const despesas = lancamentos.filter(l => l.tipoLancamento === 'DESPESA');
-
-    const hoje = new Date();
-    const mesHoje = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
-    const mesesDespesas = Array.from(new Set(despesas.map(extrairMesAno).filter(Boolean))).sort();
-
-    const mesAlvo = mesesDespesas.includes(mesHoje)
-        ? mesHoje
-        : (mesesDespesas.at(-1) || mesHoje);
-
-    const [anoAlvo, mesNumAlvo] = mesAlvo.split('-');
-    const tituloCC = document.getElementById('tituloGraficoCentroCusto');
-    if (tituloCC) {
-        tituloCC.textContent = `Por Centro de Custo (${mesesNomes[parseInt(mesNumAlvo, 10) - 1]}/${anoAlvo.slice(-2)})`;
-    }
-
-    const mapaCentroCusto = new Map();
-    despesas.forEach(l => {
-        if (extrairMesAno(l) !== mesAlvo) return;
-        const nomeCC = l.centroCusto ? l.centroCusto.nome : 'Sem Centro de Custo';
-        mapaCentroCusto.set(nomeCC, (mapaCentroCusto.get(nomeCC) || 0) + Number(l.valor || 0));
-    });
-
-    const ordenado = Array.from(mapaCentroCusto.entries()).sort((a, b) => b[1] - a[1]);
-    const labels = ordenado.length ? ordenado.map(e => e[0]) : ['Sem despesas no período'];
-    const valores = ordenado.length ? ordenado.map(e => e[1]) : [0.0001];
-    const cores = ordenado.length
-        ? ['#6f42c1', '#0dcaf0', '#20c997', '#fd7e14', '#0d6efd', '#dc3545', '#ffc107', '#6c757d']
-        : ['#e9ecef'];
-
-    if (chartDespesasCentroCusto) chartDespesasCentroCusto.destroy();
-
-    chartDespesasCentroCusto = new Chart(ctx, {
-        type: 'doughnut',
-        data: {
-            labels,
-            datasets: [{
-                data: valores,
-                backgroundColor: cores,
-                borderWidth: 2,
-                borderColor: '#ffffff'
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            cutout: '62%',
-            plugins: {
-                legend: {
-                    position: 'bottom',
-                    labels: { boxWidth: 10, font: { size: 11 } }
-                },
-                tooltip: {
-                    callbacks: {
-                        label: context => {
-                            if (!ordenado.length) return ' Nenhuma despesa lançada';
-                            return ` ${context.label}: ${formatarMoeda(context.raw)}`;
-                        }
-                    }
-                }
-            }
-        }
-    });
-}
