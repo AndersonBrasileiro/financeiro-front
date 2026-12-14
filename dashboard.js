@@ -230,8 +230,8 @@ function renderizarGraficoEvolucaoMensal(lancamentos) {
     const chavesMeses = [];
     const labelsMeses = [];
 
-    // Sempre monta a janela fixa: Mês Atual (i = 0) + 5 Meses Futuros (i = 1 a 5)
-    for (let i = 0; i <= 5; i++) {
+    // Janela fixa: 2 meses anteriores (-2, -1) + Mês Atual (0) + 3 meses futuros (+1, +2, +3)
+    for (let i = -2; i <= 3; i++) {
         const d = new Date(hoje.getFullYear(), hoje.getMonth() + i, 1);
         const ano = d.getFullYear();
         const mes = String(d.getMonth() + 1).padStart(2, '0');
@@ -241,21 +241,32 @@ function renderizarGraficoEvolucaoMensal(lancamentos) {
 
     const tituloEvolucao = document.getElementById('tituloGraficoEvolucao');
     if (tituloEvolucao) {
-        tituloEvolucao.textContent = '📈 Projeção: Receitas vs. Despesas';
+        tituloEvolucao.textContent = '📈 Receitas vs. Despesas (Realizado + Previsto)';
     }
 
-    const receitasPorMes = chavesMeses.map(() => 0);
-    const despesasPorMes = chavesMeses.map(() => 0);
+    const receitasBaixadas = chavesMeses.map(() => 0);
+    const receitasAbertas = chavesMeses.map(() => 0);
+    const despesasBaixadas = chavesMeses.map(() => 0);
+    const despesasAbertas = chavesMeses.map(() => 0);
 
     lancamentos.forEach(l => {
         const chave = extrairMesAno(l);
         const idx = chavesMeses.indexOf(chave);
         if (idx === -1) return;
 
+        const valor = Number(l.valor || 0);
         if (l.tipoLancamento === 'RECEITA') {
-            receitasPorMes[idx] += Number(l.valor || 0);
+            if (l.pago) {
+                receitasBaixadas[idx] += valor;
+            } else {
+                receitasAbertas[idx] += valor;
+            }
         } else if (l.tipoLancamento === 'DESPESA') {
-            despesasPorMes[idx] += Number(l.valor || 0);
+            if (l.pago) {
+                despesasBaixadas[idx] += valor;
+            } else {
+                despesasAbertas[idx] += valor;
+            }
         }
     });
 
@@ -267,32 +278,74 @@ function renderizarGraficoEvolucaoMensal(lancamentos) {
             labels: labelsMeses,
             datasets: [
                 {
-                    label: 'Receitas',
-                    data: receitasPorMes,
-                    backgroundColor: 'rgba(25, 135, 84, 0.82)',
-                    borderRadius: 6
+                    label: 'Receitas (Baixadas)',
+                    data: receitasBaixadas,
+                    backgroundColor: 'rgba(25, 135, 84, 0.88)',
+                    stack: 'receitas',
+                    borderRadius: { bottomLeft: 6, bottomRight: 6 }
                 },
                 {
-                    label: 'Despesas',
-                    data: despesasPorMes,
-                    backgroundColor: 'rgba(220, 53, 69, 0.82)',
-                    borderRadius: 6
+                    label: 'Receitas (Em Aberto)',
+                    data: receitasAbertas,
+                    backgroundColor: 'rgba(25, 135, 84, 0.22)',
+                    borderColor: 'rgba(25, 135, 84, 0.65)',
+                    borderWidth: 1,
+                    stack: 'receitas',
+                    borderRadius: { topLeft: 6, topRight: 6 }
+                },
+                {
+                    label: 'Despesas (Baixadas)',
+                    data: despesasBaixadas,
+                    backgroundColor: 'rgba(220, 53, 69, 0.88)',
+                    stack: 'despesas',
+                    borderRadius: { bottomLeft: 6, bottomRight: 6 }
+                },
+                {
+                    label: 'Despesas (Em Aberto)',
+                    data: despesasAbertas,
+                    backgroundColor: 'rgba(220, 53, 69, 0.22)',
+                    borderColor: 'rgba(220, 53, 69, 0.65)',
+                    borderWidth: 1,
+                    stack: 'despesas',
+                    borderRadius: { topLeft: 6, topRight: 6 }
                 }
             ]
         },
         options: {
             responsive: true,
             maintainAspectRatio: false,
+            interaction: {
+                mode: 'index',
+                intersect: false
+            },
             plugins: {
-                legend: { position: 'top' },
+                legend: {
+                    position: 'top',
+                    labels: { boxWidth: 12, font: { size: 11 } }
+                },
                 tooltip: {
                     callbacks: {
-                        label: context => ` ${context.dataset.label}: ${formatarMoeda(context.raw)}`
+                        label: context => {
+                            const val = Number(context.raw || 0);
+                            if (val === 0) return null; // Oculta linhas zeradas no tooltip
+                            return ` ${context.dataset.label}: ${formatarMoeda(val)}`;
+                        },
+                        footer: items => {
+                            if (!items.length) return '';
+                            const idx = items[0].dataIndex;
+                            const totRec = receitasBaixadas[idx] + receitasAbertas[idx];
+                            const totDesp = despesasBaixadas[idx] + despesasAbertas[idx];
+                            return `\nTotal Receitas: ${formatarMoeda(totRec)}\nTotal Despesas: ${formatarMoeda(totDesp)}`;
+                        }
                     }
                 }
             },
             scales: {
+                x: {
+                    stacked: true
+                },
                 y: {
+                    stacked: true,
                     beginAtZero: true,
                     ticks: {
                         callback: valor => formatarMoeda(valor)
@@ -302,6 +355,7 @@ function renderizarGraficoEvolucaoMensal(lancamentos) {
         }
     });
 }
+
 
 
 function renderizarGraficoDespesasCategoria(lancamentos) {
