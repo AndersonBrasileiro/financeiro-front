@@ -1,3 +1,43 @@
+let contasDashCache = [];
+let totalReceberDash = 0;
+let totalPagarDash = 0;
+
+function normalizarTextoDash(texto) {
+    return (texto || '')
+        .toString()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toUpperCase()
+        .replace(/_/g, ' ')
+        .trim();
+}
+
+function atualizarValoresCardsSuperior() {
+    const switchLiquidez = document.getElementById('switchLiquidezDash');
+    const tituloEl = document.getElementById('tituloCardSaldo');
+    const subtituloEl = document.getElementById('subtituloCardSaldo');
+    const saldoEl = document.getElementById('txtSaldoAtual');
+    const projetadoEl = document.getElementById('txtSaldoProjetado');
+
+    const apenasLiquidez = switchLiquidez ? switchLiquidez.checked : false;
+    const tiposLiquidez = ['CORRENTE', 'CONTA CORRENTE', 'POUPANCA', 'INVESTIMENTO', 'INVESTIMENTOS', 'DINHEIRO'];
+
+    let saldoCalculado = 0;
+    contasDashCache.forEach(conta => {
+        const valor = Number(conta.saldoAtual || 0);
+        if (!apenasLiquidez || tiposLiquidez.includes(normalizarTextoDash(conta.tipoConta))) {
+            saldoCalculado += valor;
+        }
+    });
+
+    const projetado = saldoCalculado + totalReceberDash - totalPagarDash;
+
+    if (tituloEl) tituloEl.textContent = apenasLiquidez ? 'Saldo Liquidez' : 'Saldo Disponível';
+    if (subtituloEl) subtituloEl.textContent = apenasLiquidez ? 'Corrente, poupança, invest. e dinheiro' : 'Total disponível em contas';
+    if (saldoEl) saldoEl.textContent = formatarMoeda(saldoCalculado);
+    if (projetadoEl) projetadoEl.textContent = formatarMoeda(projetado);
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
     const token = localStorage.getItem('token_financas');
 
@@ -5,6 +45,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         alert('Acesso negado. Por favor, faça login primeiro!');
         window.location.href = 'index.html';
         return;
+    }
+
+    // Restaura estado salvo do interruptor Liquidez
+    const switchEl = document.getElementById('switchLiquidezDash');
+    if (switchEl) {
+        switchEl.checked = localStorage.getItem('dash_filtro_liquidez') === 'true';
+        switchEl.addEventListener('change', (e) => {
+            e.stopPropagation();
+            localStorage.setItem('dash_filtro_liquidez', e.target.checked);
+            atualizarValoresCardsSuperior();
+        });
     }
 
     // Atalhos de navegação nos cards principais
@@ -16,33 +67,51 @@ document.addEventListener('DOMContentLoaded', async () => {
     carregarGraficosDashboard(token);
 
     try {
-        const response = await fetch(`${API_BASE_URL}/dashboard`, {
-            method: 'GET',
-            headers: {
-                'Authorization': `Bearer ${token}`,
-                'Content-Type': 'application/json'
+        const [respDash, respContas] = await Promise.all([
+            fetch(`${API_BASE_URL}/dashboard`, {
+                method: 'GET',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                }
+            }),
+            fetch(`${API_BASE_URL}/contas`, {
+                method: 'GET',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                }
+            })
+        ]);
+
+        if (respContas.ok) {
+            contasDashCache = await respContas.json();
+        }
+
+        if (respDash.ok) {
+            const dados = await respDash.json();
+
+            totalPagarDash = dados.totalContasPagarEmAberto ?? dados.total_contas_receber_em_aberto ?? 0;
+            totalReceberDash = dados.totalContasReceberEmAberto ?? dados.total_contas_pagar_em_aberto ?? 0;
+
+            if (document.getElementById('txtTotalReceber')) document.getElementById('txtTotalReceber').textContent = formatarMoeda(totalReceberDash);
+            if (document.getElementById('txtTotalPagar')) document.getElementById('txtTotalPagar').textContent = formatarMoeda(totalPagarDash);
+
+            // Se /contas não respondeu, usa o saldoDisponivel vindo de /dashboard como fallback
+            if (!contasDashCache.length) {
+                const saldoFallback = dados.saldoDisponivel || dados.saldo_disponivel || dados.saldoAtual || dados.saldo || 0;
+                contasDashCache = [{ tipoConta: 'CORRENTE', saldoAtual: saldoFallback }];
             }
-        });
 
-        if (response.ok) {
-            const dados = await response.json();
-
-            const saldoDisponivel = dados.saldoDisponivel || dados.saldo_disponivel || dados.saldoAtual || dados.saldo || 0;
-            const pagar = dados.totalContasPagarEmAberto ?? dados.total_contas_receber_em_aberto ?? 0;
-            const receber = dados.totalContasReceberEmAberto ?? dados.total_contas_pagar_em_aberto ?? 0;
-            const projetado = saldoDisponivel + receber - pagar;
-
-            if (document.getElementById('txtSaldoAtual')) document.getElementById('txtSaldoAtual').textContent = formatarMoeda(saldoDisponivel);
-            if (document.getElementById('txtTotalReceber')) document.getElementById('txtTotalReceber').textContent = formatarMoeda(receber);
-            if (document.getElementById('txtTotalPagar')) document.getElementById('txtTotalPagar').textContent = formatarMoeda(pagar);
-            if (document.getElementById('txtSaldoProjetado')) document.getElementById('txtSaldoProjetado').textContent = formatarMoeda(projetado);
+            atualizarValoresCardsSuperior();
         } else {
-            console.error('Erro ao buscar dados do dashboard:', response.status);
+            console.error('Erro ao buscar dados do dashboard:', respDash.status);
         }
     } catch (error) {
         console.error('Erro de conexão com o backend:', error);
     }
 });
+
 
 function vincularLinkCard(elementoId, destinoUrl, dicaTitulo) {
     const elementoTexto = document.getElementById(elementoId);
