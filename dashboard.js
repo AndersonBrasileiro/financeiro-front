@@ -204,6 +204,7 @@ function formatarMoeda(valor) {
 }
 let chartEvolucaoMensal = null;
 let chartDespesasUnificado = null;
+let centrosSelecionadosEvolucao = new Set();
 
 function extrairMesAno(l) {
     const dataRef = (l.pago && l.dataPagamento) ? l.dataPagamento : l.dataVencimento;
@@ -215,50 +216,106 @@ function extrairMesAno(l) {
     return dataRef.toString().substring(0, 7);
 }
 
+function atualizarLabelFiltroCentroCustoEvolucao(totalDisponivel) {
+    const labelEl = document.getElementById('labelFiltroCentroCustoEvolucao');
+    if (!labelEl) return;
+
+    const qtd = centrosSelecionadosEvolucao.size;
+    if (qtd === 0 || qtd === totalDisponivel) {
+        labelEl.textContent = '🏢 Todos os Centros';
+        return;
+    }
+
+    const checkboxesMarcados = Array.from(document.querySelectorAll('.chk-cc-evolucao:checked'));
+    const primeiroNome = checkboxesMarcados[0]?.dataset.nome || 'Selecionados';
+    labelEl.textContent = qtd === 1
+        ? `🏢 ${primeiroNome}`
+        : `🏢 ${primeiroNome} +${qtd - 1}`;
+}
+
 function popularFiltroCentroCustoEvolucao(lancamentos) {
-    const select = document.getElementById('filtroCentroCustoEvolucao');
-    if (!select || select.dataset.populado === 'true') return;
+    const container = document.getElementById('listaCheckboxesCentroCustoEvolucao');
+    if (!container || container.dataset.populado === 'true') return;
 
     const centrosMap = new Map();
     let temSemCentro = false;
 
     lancamentos.forEach(l => {
         if (l.centroCusto && l.centroCusto.id) {
-            centrosMap.set(String(l.centroCusto.id), l.centroCusto.nome);
+            const id = String(l.centroCusto.id);
+            if (!centrosMap.has(id)) {
+                centrosMap.set(id, {
+                    id,
+                    nome: l.centroCusto.nome,
+                    temReceita: false,
+                    temDespesa: false
+                });
+            }
+            const item = centrosMap.get(id);
+            if (l.tipoLancamento === 'RECEITA') item.temReceita = true;
+            if (l.tipoLancamento === 'DESPESA') item.temDespesa = true;
         } else {
             temSemCentro = true;
         }
     });
 
-    const ordenados = Array.from(centrosMap.entries()).sort((a, b) => a[1].localeCompare(b[1]));
-    ordenados.forEach(([id, nome]) => {
-        const opt = document.createElement('option');
-        opt.value = id;
-        opt.textContent = nome;
-        select.appendChild(opt);
-    });
-
+    const ordenados = Array.from(centrosMap.values()).sort((a, b) => a.nome.localeCompare(b.nome));
     if (temSemCentro) {
-        const optSem = document.createElement('option');
-        optSem.value = 'SEM_CC';
-        optSem.textContent = 'Sem Centro de Custo';
-        select.appendChild(optSem);
+        ordenados.push({ id: 'SEM_CC', nome: 'Sem Centro de Custo', temReceita: false, temDespesa: false });
     }
 
-    select.dataset.populado = 'true';
-    select.addEventListener('change', () => {
+    container.innerHTML = '';
+    ordenados.forEach(cc => {
+        let badgeTipo = '';
+        if (cc.temReceita && !cc.temDespesa) {
+            badgeTipo = '<span class="badge bg-success-subtle text-success ms-1" style="font-size: 0.65rem;">Receita</span>';
+        } else if (cc.temDespesa && !cc.temReceita) {
+            badgeTipo = '<span class="badge bg-danger-subtle text-danger ms-1" style="font-size: 0.65rem;">Custo</span>';
+        } else if (cc.temReceita && cc.temDespesa) {
+            badgeTipo = '<span class="badge bg-secondary-subtle text-secondary ms-1" style="font-size: 0.65rem;">Misto</span>';
+        }
+
+        const div = document.createElement('div');
+        div.className = 'form-check px-2 py-1 rounded m-0 d-flex align-items-center';
+        div.innerHTML = `
+            <input class="form-check-input chk-cc-evolucao m-0 me-2" type="checkbox" value="${cc.id}" data-nome="${cc.nome}" id="chk_cc_${cc.id}" style="cursor: pointer;">
+            <label class="form-check-label small text-dark d-flex align-items-center justify-content-between w-100" for="chk_cc_${cc.id}" style="cursor: pointer; font-size: 0.78rem;">
+                <span>${cc.nome}</span>
+                ${badgeTipo}
+            </label>
+        `;
+        container.appendChild(div);
+    });
+
+    const totalItens = ordenados.length;
+
+    container.querySelectorAll('.chk-cc-evolucao').forEach(chk => {
+        chk.addEventListener('change', () => {
+            centrosSelecionadosEvolucao.clear();
+            container.querySelectorAll('.chk-cc-evolucao:checked').forEach(c => {
+                centrosSelecionadosEvolucao.add(c.value);
+            });
+            atualizarLabelFiltroCentroCustoEvolucao(totalItens);
+            renderizarGraficoEvolucaoMensal(lancamentosDashCache);
+        });
+    });
+
+    document.getElementById('btnTodosCentrosEvolucao')?.addEventListener('click', () => {
+        container.querySelectorAll('.chk-cc-evolucao').forEach(c => { c.checked = false; });
+        centrosSelecionadosEvolucao.clear();
+        atualizarLabelFiltroCentroCustoEvolucao(totalItens);
         renderizarGraficoEvolucaoMensal(lancamentosDashCache);
     });
-}
 
+    container.dataset.populado = 'true';
+}
 function renderizarGraficoEvolucaoMensal(lancamentos) {
     const ctx = document.getElementById('graficoEvolucaoMensal');
     if (!ctx) return;
 
     popularFiltroCentroCustoEvolucao(lancamentos);
 
-    const filtroCC = document.getElementById('filtroCentroCustoEvolucao')?.value || 'TODOS';
-
+    const filtrarPorSelecao = centrosSelecionadosEvolucao.size > 0;
     const hoje = new Date();
     const mesesNomes = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
     const chavesMeses = [];
@@ -283,12 +340,9 @@ function renderizarGraficoEvolucaoMensal(lancamentos) {
     const despesasAbertas = chavesMeses.map(() => 0);
 
     lancamentos.forEach(l => {
-        if (filtroCC !== 'TODOS') {
-            if (filtroCC === 'SEM_CC') {
-                if (l.centroCusto && l.centroCusto.id) return;
-            } else if (!l.centroCusto || String(l.centroCusto.id) !== String(filtroCC)) {
-                return;
-            }
+        if (filtrarPorSelecao) {
+            const idCC = (l.centroCusto && l.centroCusto.id) ? String(l.centroCusto.id) : 'SEM_CC';
+            if (!centrosSelecionadosEvolucao.has(idCC)) return;
         }
 
         const chave = extrairMesAno(l);
@@ -355,15 +409,9 @@ function renderizarGraficoEvolucaoMensal(lancamentos) {
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            interaction: {
-                mode: 'index',
-                intersect: false
-            },
+            interaction: { mode: 'index', intersect: false },
             plugins: {
-                legend: {
-                    position: 'top',
-                    labels: { boxWidth: 12, font: { size: 11 } }
-                },
+                legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } },
                 tooltip: {
                     callbacks: {
                         label: context => {
@@ -378,10 +426,8 @@ function renderizarGraficoEvolucaoMensal(lancamentos) {
                             const despBaix = despesasBaixadas[idx];
                             const totRec = recBaix + receitasAbertas[idx];
                             const totDesp = despBaix + despesasAbertas[idx];
-
                             const fluxoRealizado = recBaix - despBaix;
                             const fluxoEsperado = totRec - totDesp;
-
                             const sinalRealizado = fluxoRealizado > 0 ? '+' : '';
                             const sinalEsperado = fluxoEsperado > 0 ? '+' : '';
 
@@ -398,21 +444,16 @@ function renderizarGraficoEvolucaoMensal(lancamentos) {
                 }
             },
             scales: {
-                x: {
-                    stacked: true
-                },
+                x: { stacked: true },
                 y: {
                     stacked: true,
                     beginAtZero: true,
-                    ticks: {
-                        callback: valor => formatarMoeda(valor)
-                    }
+                    ticks: { callback: valor => formatarMoeda(valor) }
                 }
             }
         }
     });
 }
-
 function renderizarGraficoDespesasUnificado(lancamentos) {
     const ctx = document.getElementById('graficoDespesasUnificado');
     if (!ctx) return;
