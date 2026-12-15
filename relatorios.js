@@ -550,10 +550,11 @@ document.addEventListener('DOMContentLoaded', () => {
         return new Date(chave).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
     }
 
-        // =========================================================================
+    // =========================================================================
     // MÓDULO 3: EVOLUÇÃO PATRIMONIAL (SALDO MÊS A MÊS)
     // =========================================================================
     let chartEvolucaoPatrimonial = null;
+    let promessaCarregamentoEvolucao = null;
 
     function normalizarTextoRel(texto) {
         return (texto || '')
@@ -565,17 +566,20 @@ document.addEventListener('DOMContentLoaded', () => {
             .trim();
     }
 
-    document.getElementById('tab-evolucao-btn')?.addEventListener('click', () => {
-        if (!fluxoJaInicializado) {
+    async function garantirDadosCarregadosParaEvolucao() {
+        if (contasSistema.length > 0) return;
+        if (!promessaCarregamentoEvolucao) {
             fluxoJaInicializado = true;
-            carregarDadosFluxoCaixa().then(() => {
-                popularAnosEvolucao();
-                renderizarEvolucaoPatrimonial();
-            });
-        } else {
-            popularAnosEvolucao();
-            renderizarEvolucaoPatrimonial();
+            promessaCarregamentoEvolucao = carregarDadosFluxoCaixa();
         }
+        await promessaCarregamentoEvolucao;
+    }
+
+    document.getElementById('tab-evolucao-btn')?.addEventListener('click', async () => {
+        popularAnosEvolucao(); // Preenche imediatamente pelo menos o ano atual
+        await garantirDadosCarregadosParaEvolucao();
+        popularAnosEvolucao(true); // Atualiza com anos anteriores encontrados no histórico
+        renderizarEvolucaoPatrimonial();
     });
 
     document.querySelectorAll('input[name="evModoPeriodo"]').forEach(radio => {
@@ -590,11 +594,13 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('evSelectAno')?.addEventListener('change', renderizarEvolucaoPatrimonial);
     document.getElementById('evSwitchLiquidez')?.addEventListener('change', renderizarEvolucaoPatrimonial);
 
-    function popularAnosEvolucao() {
+    function popularAnosEvolucao(forcarAtualizacao = false) {
         const selectAno = document.getElementById('evSelectAno');
-        if (!selectAno || selectAno.dataset.populado === 'true') return;
+        if (!selectAno) return;
+        if (selectAno.dataset.populado === 'true' && !forcarAtualizacao) return;
 
         const anoAtual = new Date().getFullYear();
+        const valorAnterior = selectAno.value || String(anoAtual);
         const anosSet = new Set([anoAtual]);
 
         todasMovimentacoesCache.forEach(m => {
@@ -619,12 +625,15 @@ document.addEventListener('DOMContentLoaded', () => {
             const opt = document.createElement('option');
             opt.value = String(ano);
             opt.textContent = String(ano);
-            if (ano === anoAtual) opt.selected = true;
+            if (String(ano) === valorAnterior) opt.selected = true;
             selectAno.appendChild(opt);
         });
 
-        selectAno.dataset.populado = 'true';
+        if (contasSistema.length > 0) {
+            selectAno.dataset.populado = 'true';
+        }
     }
+
     function calcularSaldoFechamentoMes(anoMes, apenasLiquidez) {
         const tiposLiquidez = ['CORRENTE', 'CONTA CORRENTE', 'POUPANCA', 'INVESTIMENTO', 'INVESTIMENTOS', 'DINHEIRO'];
         const ultimoDiaMes = `${anoMes}-31`;
