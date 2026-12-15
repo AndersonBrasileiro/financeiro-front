@@ -12,6 +12,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const formConta = document.getElementById('formConta');
     const inputSaldoInicial = document.getElementById('saldoInicial');
+    const inputDataSaldoInicial = document.getElementById('dataSaldoInicial');
+    const grupoDataSaldoInicial = document.getElementById('grupoDataSaldoInicial');
+
+    function definirDataHojeSaldoInicial() {
+        if (!inputDataSaldoInicial) return;
+        const agora = new Date();
+        inputDataSaldoInicial.value = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}-${String(agora.getDate()).padStart(2, '0')}`;
+    }
+    definirDataHojeSaldoInicial();
+
     const btnSubmit = formConta.querySelector('button[type="submit"]');
     const textoOriginalBtn = btnSubmit ? btnSubmit.innerHTML : 'Salvar Conta';
 
@@ -32,9 +42,12 @@ document.addEventListener('DOMContentLoaded', () => {
         idEmEdicao = null;
         formConta.reset();
         if (inputSaldoInicial) inputSaldoInicial.disabled = false;
+        if (grupoDataSaldoInicial) grupoDataSaldoInicial.classList.remove('d-none');
+        definirDataHojeSaldoInicial();
         if (btnSubmit) btnSubmit.innerHTML = textoOriginalBtn;
         btnCancelarEdicao.classList.add('d-none');
     }
+
 
     // CRIA O MODAL BOOTSTRAP DE FECHAMENTO / CONCILIAÇÃO DINAMICAMENTE
     function criarModalFechamento() {
@@ -166,7 +179,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const payload = idEmEdicao
             ? { nome, tipoConta }
-            : { nome, tipoConta, saldoInicial, javaMoeda: { id: 1 } };
+            : { nome, tipoConta, saldoInicial, dataSaldoInicial, javaMoeda: { id: 1 } };
 
         try {
             const response = await fetch(url, {
@@ -199,7 +212,7 @@ document.addEventListener('DOMContentLoaded', () => {
             alerta.classList.add('alert-danger');
         }
     });
-        // 2. LISTAR CONTAS NA TABELA
+    // 2. LISTAR CONTAS NA TABELA
     async function listarContas() {
         const tabela = document.getElementById('tabelaContas');
 
@@ -341,6 +354,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (inputSaldoInicial) {
             inputSaldoInicial.value = conta.saldoInicial ?? conta.saldoAtual;
             inputSaldoInicial.disabled = true;
+        }
+
+        if (grupoDataSaldoInicial) {
+            grupoDataSaldoInicial.classList.add('d-none');
         }
 
         if (btnSubmit) btnSubmit.innerHTML = 'Atualizar Conta';
