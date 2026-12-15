@@ -549,4 +549,265 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         return new Date(chave).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
     }
+
+        // =========================================================================
+    // MÓDULO 3: EVOLUÇÃO PATRIMONIAL (SALDO MÊS A MÊS)
+    // =========================================================================
+    let chartEvolucaoPatrimonial = null;
+
+    function normalizarTextoRel(texto) {
+        return (texto || '')
+            .toString()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toUpperCase()
+            .replace(/_/g, ' ')
+            .trim();
+    }
+
+    document.getElementById('tab-evolucao-btn')?.addEventListener('click', () => {
+        if (!fluxoJaInicializado) {
+            fluxoJaInicializado = true;
+            carregarDadosFluxoCaixa().then(() => {
+                popularAnosEvolucao();
+                renderizarEvolucaoPatrimonial();
+            });
+        } else {
+            popularAnosEvolucao();
+            renderizarEvolucaoPatrimonial();
+        }
+    });
+
+    document.querySelectorAll('input[name="evModoPeriodo"]').forEach(radio => {
+        radio.addEventListener('change', () => {
+            const isModoAno = document.getElementById('evModoAno')?.checked;
+            const selectAno = document.getElementById('evSelectAno');
+            if (selectAno) selectAno.disabled = !isModoAno;
+            renderizarEvolucaoPatrimonial();
+        });
+    });
+
+    document.getElementById('evSelectAno')?.addEventListener('change', renderizarEvolucaoPatrimonial);
+    document.getElementById('evSwitchLiquidez')?.addEventListener('change', renderizarEvolucaoPatrimonial);
+
+    function popularAnosEvolucao() {
+        const selectAno = document.getElementById('evSelectAno');
+        if (!selectAno || selectAno.dataset.populado === 'true') return;
+
+        const anoAtual = new Date().getFullYear();
+        const anosSet = new Set([anoAtual]);
+
+        todasMovimentacoesCache.forEach(m => {
+            const dt = extrairDataISO(m.dataHora || m.dataMovimentacao || m.data);
+            if (dt && dt.length >= 4) {
+                const ano = parseInt(dt.substring(0, 4), 10);
+                if (ano > 2000 && ano <= anoAtual) anosSet.add(ano);
+            }
+        });
+
+        todosLancamentosCache.forEach(l => {
+            const dt = extrairDataISO(l.dataPagamento || l.dataVencimento);
+            if (dt && dt.length >= 4) {
+                const ano = parseInt(dt.substring(0, 4), 10);
+                if (ano > 2000 && ano <= anoAtual) anosSet.add(ano);
+            }
+        });
+
+        const anosOrdenados = Array.from(anosSet).sort((a, b) => b - a);
+        selectAno.innerHTML = '';
+        anosOrdenados.forEach(ano => {
+            const opt = document.createElement('option');
+            opt.value = String(ano);
+            opt.textContent = String(ano);
+            if (ano === anoAtual) opt.selected = true;
+            selectAno.appendChild(opt);
+        });
+
+        selectAno.dataset.populado = 'true';
+    }
+    function calcularSaldoFechamentoMes(anoMes, apenasLiquidez) {
+        const tiposLiquidez = ['CORRENTE', 'CONTA CORRENTE', 'POUPANCA', 'INVESTIMENTO', 'INVESTIMENTOS', 'DINHEIRO'];
+        const ultimoDiaMes = `${anoMes}-31`;
+
+        const contasAlvo = contasSistema.filter(c => {
+            if (!apenasLiquidez) return true;
+            return tiposLiquidez.includes(normalizarTextoRel(c.tipoConta));
+        });
+
+        let saldoTotal = 0;
+        contasAlvo.forEach(conta => {
+            const movs = todasMovimentacoesCache.filter(m => m.conta && String(m.conta.id) === String(conta.id));
+
+            if (movs.length > 0) {
+                movs.forEach(m => {
+                    const dtISO = extrairDataISO(m.dataHora || m.dataMovimentacao || m.data);
+                    if (dtISO && dtISO <= ultimoDiaMes) {
+                        const tipo = (m.tipoMovimentacao || m.tipo || 'SAIDA').toString().toUpperCase();
+                        const isEntrada = tipo === 'ENTRADA' || tipo === 'RECEITA';
+                        saldoTotal += isEntrada ? Number(m.valor || 0) : -Number(m.valor || 0);
+                    }
+                });
+            } else {
+                saldoTotal += Number(conta.saldoAtual || 0);
+            }
+        });
+
+        return saldoTotal;
+    }
+
+    function obterMesesJanelaEvolucao(modo, anoAtual, mesAtualNum) {
+        const mesAtualStr = `${anoAtual}-${String(mesAtualNum).padStart(2, '0')}`;
+        const chavesMeses = [];
+
+        if (modo === 'ANO') {
+            const anoSelecionado = parseInt(document.getElementById('evSelectAno')?.value || anoAtual, 10);
+            const mesLimite = anoSelecionado === anoAtual ? mesAtualNum : 12;
+            for (let m = 1; m <= mesLimite; m++) {
+                chavesMeses.push(`${anoSelecionado}-${String(m).padStart(2, '0')}`);
+            }
+        } else if (modo === '6M' || modo === '12M') {
+            const qtd = modo === '6M' ? 6 : 12;
+            const hoje = new Date();
+            for (let i = qtd - 1; i >= 0; i--) {
+                const d = new Date(anoAtual, hoje.getMonth() - i, 1);
+                chavesMeses.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+            }
+        } else if (modo === 'MAX') {
+            let menorMes = mesAtualStr;
+            todasMovimentacoesCache.forEach(m => {
+                const dt = extrairDataISO(m.dataHora || m.dataMovimentacao || m.data);
+                if (dt && dt.length >= 7) {
+                    const ym = dt.substring(0, 7);
+                    if (ym < menorMes) menorMes = ym;
+                }
+            });
+            const [anoIni, mesIni] = menorMes.split('-').map(Number);
+            let cursor = new Date(anoIni, mesIni - 1, 1);
+            const fim = new Date(anoAtual, mesAtualNum - 1, 1);
+            while (cursor <= fim) {
+                chavesMeses.push(`${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}`);
+                cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1);
+            }
+        }
+
+        return chavesMeses;
+    }
+    function renderizarEvolucaoPatrimonial() {
+        const ctx = document.getElementById('graficoEvolucaoPatrimonial');
+        if (!ctx || typeof Chart === 'undefined') return;
+
+        const modo = document.querySelector('input[name="evModoPeriodo"]:checked')?.value || 'ANO';
+        const apenasLiquidez = document.getElementById('evSwitchLiquidez')?.checked || false;
+        const agora = new Date();
+        const anoAtual = agora.getFullYear();
+        const mesAtualNum = agora.getMonth() + 1;
+        const mesesNomes = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+
+        const chavesMeses = obterMesesJanelaEvolucao(modo, anoAtual, mesAtualNum);
+        const labels = chavesMeses.map(ym => {
+            const [a, m] = ym.split('-');
+            return `${mesesNomes[parseInt(m, 10) - 1]}/${a.slice(-2)}`;
+        });
+
+        const [primeiroAno, primeiroMes] = chavesMeses[0].split('-').map(Number);
+        const dAnterior = new Date(primeiroAno, primeiroMes - 2, 1);
+        const chaveBaseAnterior = `${dAnterior.getFullYear()}-${String(dAnterior.getMonth() + 1).padStart(2, '0')}`;
+        const saldoBaseAnterior = calcularSaldoFechamentoMes(chaveBaseAnterior, apenasLiquidez);
+
+        const saldos = chavesMeses.map(ym => calcularSaldoFechamentoMes(ym, apenasLiquidez));
+
+        const tituloEl = document.getElementById('evTituloGrafico');
+        const subtituloEl = document.getElementById('evSubtituloGrafico');
+        const badgeVarEl = document.getElementById('evBadgeVariacaoTotal');
+
+        if (tituloEl) {
+            tituloEl.textContent = apenasLiquidez
+                ? '💧 Evolução do Saldo Liquidez'
+                : '📈 Evolução do Saldo Geral';
+        }
+        if (subtituloEl) {
+            subtituloEl.textContent = apenasLiquidez
+                ? 'Fechamento mensal (Corrente, Poupança, Investimentos e Dinheiro)'
+                : 'Fechamento mensal consolidado de todas as contas bancárias';
+        }
+
+        if (badgeVarEl && saldos.length > 0) {
+            const diffTotal = saldos[saldos.length - 1] - saldos[0];
+            const sinal = diffTotal > 0 ? '+' : '';
+            badgeVarEl.textContent = `Variação no período: ${sinal}${formatarMoeda(diffTotal)}`;
+            badgeVarEl.className = `badge border px-3 py-2 ${diffTotal >= 0 ? 'bg-success-subtle text-success border-success-subtle' : 'bg-danger-subtle text-danger border-danger-subtle'}`;
+        }
+
+        const corPrincipal = apenasLiquidez ? 'rgba(13, 202, 240, 0.85)' : 'rgba(13, 110, 253, 0.85)';
+        const corLinha = apenasLiquidez ? '#087990' : '#0a58ca';
+
+        if (chartEvolucaoPatrimonial) chartEvolucaoPatrimonial.destroy();
+
+        chartEvolucaoPatrimonial = new Chart(ctx, {
+            data: {
+                labels,
+                datasets: [
+                    {
+                        type: 'line',
+                        label: 'Tendência',
+                        data: saldos,
+                        borderColor: corLinha,
+                        backgroundColor: corLinha,
+                        borderWidth: 2,
+                        pointRadius: 4,
+                        pointHoverRadius: 6,
+                        tension: 0.2,
+                        order: 1
+                    },
+                    {
+                        type: 'bar',
+                        label: apenasLiquidez ? 'Saldo Liquidez' : 'Saldo Geral',
+                        data: saldos,
+                        backgroundColor: saldos.map(v => v < 0 ? 'rgba(220, 53, 69, 0.82)' : corPrincipal),
+                        borderRadius: 6,
+                        maxBarThickness: 46,
+                        order: 2
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: context => {
+                                if (context.dataset.type === 'line') return null;
+                                return ` ${context.dataset.label}: ${formatarMoeda(context.raw)}`;
+                            },
+                            afterBody: items => {
+                                if (!items.length) return '';
+                                const idx = items[0].dataIndex;
+                                const atual = saldos[idx];
+                                const anterior = idx === 0 ? saldoBaseAnterior : saldos[idx - 1];
+                                const diff = atual - anterior;
+                                const sinal = diff > 0 ? '+' : '';
+                                const pct = anterior !== 0
+                                    ? ` (${sinal}${((diff / Math.abs(anterior)) * 100).toFixed(1).replace('.', ',')}%)`
+                                    : '';
+
+                                return [
+                                    `─────────────────────`,
+                                    `Variação vs. Mês Anterior: ${sinal}${formatarMoeda(diff)}${pct}`
+                                ];
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        ticks: { callback: valor => formatarMoeda(valor) }
+                    }
+                }
+            }
+        });
+    }
+
 });

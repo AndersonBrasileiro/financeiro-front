@@ -45,5 +45,5 @@ document.getElementById('formRegistrar').addEventListener('submit', async (event
         alerta.textContent = 'Não foi possível conectar ao servidor. Certifique-se de que o backend está rodando!';
         alerta.classList.remove('d-none');
         alerta.classList.add('alert-danger');
-    }
+    }    
 });
