@@ -8,6 +8,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let listaDespesasAtual = [];
 
+    function definirDataVencimentoHoje() {
+        const inputVenc = document.getElementById('dataVencimento');
+        if (!inputVenc) return;
+        const agora = new Date();
+        inputVenc.value = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}-${String(agora.getDate()).padStart(2, '0')}`;
+    }
+    definirDataVencimentoHoje();
+
+
     // Inicializa a tela
     carregarDropdownContas();
     carregarDropdownCategoriasReais();
@@ -119,6 +128,7 @@ document.addEventListener('DOMContentLoaded', () => {
             valor,
             dataVencimento,
             pago,
+            dataPagamento: pago ? dataVencimento : null,
             tipoLancamento: "DESPESA",
             conta: { id: parseInt(contaId) },
             categoria: { id: parseInt(categoriaId) },
@@ -564,6 +574,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function resetarFormulario() {
         document.getElementById('formPagar').reset();
+        definirDataVencimentoHoje();
         document.getElementById('lancamentoId').value = '';
         document.getElementById('tituloFormulario').textContent = 'Nova Despesa';
         document.getElementById('btnSalvarPagar').textContent = 'Salvar Despesa';

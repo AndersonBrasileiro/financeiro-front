@@ -8,6 +8,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let listaReceitasAtual = [];
 
+    function definirDataVencimentoHoje() {
+        const inputVenc = document.getElementById('dataVencimento');
+        if (!inputVenc) return;
+        const agora = new Date();
+        inputVenc.value = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}-${String(agora.getDate()).padStart(2, '0')}`;
+    }
+    definirDataVencimentoHoje();
+
+
     // Inicializa a tela
     carregarDropdownContas();
     carregarDropdownCategoriasReais();
@@ -118,6 +127,7 @@ document.addEventListener('DOMContentLoaded', () => {
             valor,
             dataVencimento,
             pago,
+            dataPagamento: pago ? dataVencimento : null,
             tipoLancamento: "RECEITA",
             conta: { id: parseInt(contaId) },
             categoria: { id: parseInt(categoriaId) },
@@ -423,7 +433,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     ? `<span class="text-muted">—</span>`
                     : `<input class="form-check-input check-item-lote" type="checkbox" data-id="${l.id}">`;
 
-                                const botoesAcao = l.pago
+                const botoesAcao = l.pago
                     ? `<button type="button" class="btn btn-sm border-0 text-warning p-1 btn-estornar" data-id="${l.id}" title="Estornar lançamento">
                         <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3"/></svg>
                        </button>`
@@ -557,6 +567,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function resetarFormulario() {
         document.getElementById('formReceber').reset();
+        definirDataVencimentoHoje();
         document.getElementById('lancamentoId').value = '';
         document.getElementById('tituloFormulario').textContent = 'Nova Receita';
         document.getElementById('btnSalvarReceber').textContent = 'Salvar Receita';
