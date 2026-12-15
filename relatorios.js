@@ -817,6 +817,139 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
         });
+
+        renderizarTabelaMatrizContasMensal(chavesMeses, labels, apenasLiquidez);
+        renderizarPosicaoDataEspecifica();
+
     }
+
+    // =========================================================================
+    // POSIÇÃO EM DATA ESPECÍFICA + MATRIZ MÊS A MÊS POR CONTA
+    // =========================================================================
+    function calcularSaldoContaAteData(conta, dataLimiteISO) {
+        const movs = todasMovimentacoesCache.filter(m => m.conta && String(m.conta.id) === String(conta.id));
+        if (movs.length === 0) return Number(conta.saldoAtual || 0);
+
+        let saldo = 0;
+        movs.forEach(m => {
+            const dtISO = extrairDataISO(m.dataHora || m.dataMovimentacao || m.data);
+            if (dtISO && dtISO <= dataLimiteISO) {
+                const tipo = (m.tipoMovimentacao || m.tipo || 'SAIDA').toString().toUpperCase();
+                const isEntrada = tipo === 'ENTRADA' || tipo === 'RECEITA';
+                saldo += isEntrada ? Number(m.valor || 0) : -Number(m.valor || 0);
+            }
+        });
+        return saldo;
+    }
+
+    function inicializarDataConsultaEvolucao() {
+        const inputData = document.getElementById('evDataConsulta');
+        if (!inputData) return;
+
+        if (!inputData.value) {
+            const agora = new Date();
+            inputData.value = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, '0')}-${String(agora.getDate()).padStart(2, '0')}`;
+        }
+
+        if (inputData.dataset.vinculado !== 'true') {
+            inputData.addEventListener('change', renderizarPosicaoDataEspecifica);
+            inputData.dataset.vinculado = 'true';
+        }
+    }
+
+    function renderizarPosicaoDataEspecifica() {
+        const tbody = document.getElementById('tabelaSaldoDataEspecifica');
+        const inputData = document.getElementById('evDataConsulta');
+        if (!tbody || !inputData) return;
+
+        inicializarDataConsultaEvolucao();
+        const dataAlvo = inputData.value;
+        if (!dataAlvo || contasSistema.length === 0) return;
+
+        const tiposLiquidez = ['CORRENTE', 'CONTA CORRENTE', 'POUPANCA', 'INVESTIMENTO', 'INVESTIMENTOS', 'DINHEIRO'];
+        let totalGeral = 0;
+        let totalLiquidez = 0;
+
+        const linhas = contasSistema.map(conta => {
+            const saldo = calcularSaldoContaAteData(conta, dataAlvo);
+            const isLiq = tiposLiquidez.includes(normalizarTextoRel(conta.tipoConta));
+            totalGeral += saldo;
+            if (isLiq) totalLiquidez += saldo;
+            return { nome: conta.nome, tipo: conta.tipoConta || 'Conta', saldo, isLiq };
+        }).sort((a, b) => b.saldo - a.saldo);
+
+        const elGeral = document.getElementById('evCardGeralData');
+        const elLiq = document.getElementById('evCardLiquidezData');
+        if (elGeral) {
+            elGeral.textContent = formatarMoeda(totalGeral);
+            elGeral.className = `fw-bold mb-0 mt-1 ${totalGeral >= 0 ? 'text-primary' : 'text-danger'}`;
+        }
+        if (elLiq) {
+            elLiq.textContent = formatarMoeda(totalLiquidez);
+            elLiq.className = `fw-bold mb-0 mt-1 ${totalLiquidez >= 0 ? 'text-info' : 'text-danger'}`;
+        }
+
+        tbody.innerHTML = '';
+        linhas.forEach(item => {
+            const pct = totalGeral !== 0 ? ((item.saldo / Math.abs(totalGeral)) * 100).toFixed(1).replace('.', ',') : '0,0';
+            const badgeLiq = item.isLiq
+                ? '<span class="badge bg-info-subtle text-info-emphasis ms-1" style="font-size: 0.68rem;">Liquidez</span>'
+                : '';
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td class="fw-semibold text-dark">🏦 ${item.nome} ${badgeLiq}</td>
+                <td class="small text-muted">${item.tipo}</td>
+                <td class="text-end small text-muted">${pct}%</td>
+                <td class="text-end fw-bold ${item.saldo >= 0 ? 'text-dark' : 'text-danger'} text-nowrap">${formatarMoeda(item.saldo)}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+    function renderizarTabelaMatrizContasMensal(chavesMeses, labelsMeses, apenasLiquidez) {
+        const thead = document.getElementById('theadMatrizContasMensal');
+        const tbody = document.getElementById('tbodyMatrizContasMensal');
+        const tfoot = document.getElementById('tfootMatrizContasMensal');
+        if (!thead || !tbody || !tfoot) return;
+
+        const tiposLiquidez = ['CORRENTE', 'CONTA CORRENTE', 'POUPANCA', 'INVESTIMENTO', 'INVESTIMENTOS', 'DINHEIRO'];
+        const contasAlvo = contasSistema
+            .filter(c => !apenasLiquidez || tiposLiquidez.includes(normalizarTextoRel(c.tipoConta)))
+            .sort((a, b) => a.nome.localeCompare(b.nome));
+
+        thead.innerHTML = `
+            <tr>
+                <th class="text-nowrap" style="min-width: 170px;">Conta Bancária</th>
+                ${labelsMeses.map(lbl => `<th class="text-end text-nowrap">${lbl}</th>`).join('')}
+            </tr>
+        `;
+
+        tbody.innerHTML = '';
+        const totaisPorMes = chavesMeses.map(() => 0);
+
+        contasAlvo.forEach(conta => {
+            const celulas = chavesMeses.map((ym, idx) => {
+                const saldo = calcularSaldoContaAteData(conta, `${ym}-31`);
+                totaisPorMes[idx] += saldo;
+                const cor = saldo < 0 ? 'text-danger' : 'text-dark';
+                return `<td class="text-end small ${cor} text-nowrap">${formatarMoeda(saldo)}</td>`;
+            }).join('');
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td class="fw-semibold text-dark text-nowrap">🏦 ${conta.nome}</td>
+                ${celulas}
+            `;
+            tbody.appendChild(tr);
+        });
+
+        tfoot.innerHTML = `
+            <tr>
+                <td class="text-nowrap">TOTAL CONSOLIDADO</td>
+                ${totaisPorMes.map(tot => `<td class="text-end ${tot >= 0 ? 'text-primary' : 'text-danger'} text-nowrap">${formatarMoeda(tot)}</td>`).join('')}
+            </tr>
+        `;
+    }
+
 
 });

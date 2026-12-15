@@ -470,6 +470,80 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- CONSULTA DE SALDO EM DATA ESPECÍFICA -->
+                    <div class="card shadow-sm border-0 mb-4">
+                        <div
+                            class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <div>
+                                <h6 class="fw-bold text-dark mb-0">📅 Posição Patrimonial em Data Específica</h6>
+                                <small class="text-muted">Consulte o saldo exato de cada conta em qualquer dia</small>
+                            </div>
+                            <div class="d-flex align-items-center gap-2 no-print">
+                                <label for="evDataConsulta" class="small fw-bold text-secondary mb-0">Data:</label>
+                                <input type="date" id="evDataConsulta" class="form-control form-control-sm"
+                                    style="width: auto;">
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <div class="p-3 rounded bg-light border-start border-primary border-4">
+                                        <small class="text-muted fw-bold text-uppercase d-block">Saldo Geral na
+                                            Data</small>
+                                        <h4 id="evCardGeralData" class="fw-bold text-primary mb-0 mt-1">R$ 0,00</h4>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="p-3 rounded bg-light border-start border-info border-4">
+                                        <small class="text-muted fw-bold text-uppercase d-block">Saldo Liquidez na
+                                            Data</small>
+                                        <h4 id="evCardLiquidezData" class="fw-bold text-info mb-0 mt-1">R$ 0,00</h4>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover align-middle mb-0">
+                                    <thead class="table-light small text-muted">
+                                        <tr>
+                                            <th>Conta Bancária</th>
+                                            <th>Tipo</th>
+                                            <th class="text-end text-nowrap" style="width: 110px;">% Part.</th>
+                                            <th class="text-end text-nowrap" style="width: 150px;">Saldo na Data</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tabelaSaldoDataEspecifica">
+                                        <tr>
+                                            <td colspan="4" class="text-center text-muted py-3">Selecione uma data acima
+                                                para consultar.</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TABELA MATRIZ: SALDO MÊS A MÊS POR CONTA -->
+                    <div class="card shadow-sm border-0 mb-5">
+                        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="fw-bold text-dark mb-0">🏦 Detalhamento Mensal por Conta</h6>
+                                <small class="text-muted">Acompanha os mesmos filtros de período e liquidez do gráfico
+                                    acima</small>
+                            </div>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-sm table-bordered table-hover align-middle mb-0">
+                                    <thead id="theadMatrizContasMensal" class="table-light small text-muted"></thead>
+                                    <tbody id="tbodyMatrizContasMensal"></tbody>
+                                    <tfoot id="tfootMatrizContasMensal" class="table-light fw-bold"></tfoot>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
                 </div>
 
 
