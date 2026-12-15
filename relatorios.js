@@ -879,7 +879,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-        function renderizarTabelaMatrizContasMensal(chavesMeses, labelsMeses, apenasLiquidez) {
+    function renderizarTabelaMatrizContasMensal(chavesMeses, labelsMeses, apenasLiquidez) {
         const thead = document.getElementById('theadMatrizContasMensal');
         const tbody = document.getElementById('tbodyMatrizContasMensal');
         const tfoot = document.getElementById('tfootMatrizContasMensal');
@@ -892,16 +892,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const fmtSemSimbolo = v => new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
 
-        const stickyHeaderStyle = 'position: sticky; left: 0; z-index: 2; background-color: #f8f9fa; width: 1%; max-width: 98px; overflow: hidden; text-overflow: ellipsis; font-size: 0.74rem; padding: 6px 6px;';
-        const stickyCellStyle = 'position: sticky; left: 0; z-index: 1; background-color: #ffffff; width: 1%; max-width: 98px; overflow: hidden; text-overflow: ellipsis; font-size: 0.74rem; padding: 5px 6px;';
+        const stickyHeaderStyle = 'position: sticky; left: 0; z-index: 2; background-color: #f8f9fa; min-width: 105px; max-width: 115px; font-size: 0.74rem;';
+        const stickyCellStyle = 'position: sticky; left: 0; z-index: 1; background-color: #ffffff; min-width: 105px; max-width: 115px; overflow: hidden; text-overflow: ellipsis; font-size: 0.74rem;';
 
         thead.innerHTML = `
             <tr>
-                <th class="text-nowrap" style="${stickyHeaderStyle}">🏦 Conta</th>
-                ${labelsMeses.map((lbl, i) => {
-                    const padRight = i === labelsMeses.length - 1 ? 'padding-right: 10px;' : '';
-                    return `<th class="text-end text-nowrap" style="font-size: 0.72rem; padding: 6px 4px; ${padRight}">${lbl}</th>`;
-                }).join('')}
+                <th class="text-nowrap px-1" style="${stickyHeaderStyle}">Conta (R$)</th>
+                ${labelsMeses.map(lbl => `<th class="text-end text-nowrap px-1" style="font-size: 0.72rem;">${lbl}</th>`).join('')}
             </tr>
         `;
 
@@ -913,13 +910,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 const saldo = calcularSaldoContaAteData(conta, `${ym}-31`);
                 totaisPorMes[idx] += saldo;
                 const cor = saldo < 0 ? 'text-danger' : 'text-dark';
-                const padRight = idx === chavesMeses.length - 1 ? 'padding-right: 10px;' : '';
-                return `<td class="text-end ${cor} text-nowrap" style="font-size: 0.73rem; padding: 5px 4px; ${padRight}">${fmtSemSimbolo(saldo)}</td>`;
+                return `<td class="text-end ${cor} text-nowrap px-1" style="font-size: 0.73rem;">${fmtSemSimbolo(saldo)}</td>`;
             }).join('');
 
             const tr = document.createElement('tr');
             tr.innerHTML = `
-                <td class="fw-semibold text-dark text-nowrap" title="${conta.nome}" style="${stickyCellStyle}">${conta.nome}</td>
+                <td class="fw-semibold text-dark text-nowrap px-1" title="${conta.nome}" style="${stickyCellStyle}">🏦 ${conta.nome}</td>
                 ${celulas}
             `;
             tbody.appendChild(tr);
@@ -927,12 +923,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         tfoot.innerHTML = `
             <tr>
-                <td class="text-nowrap" style="${stickyHeaderStyle}">TOTAL (R$)</td>
-                ${totaisPorMes.map((tot, idx) => {
-                    const cor = tot >= 0 ? 'text-primary' : 'text-danger';
-                    const padRight = idx === totaisPorMes.length - 1 ? 'padding-right: 10px;' : '';
-                    return `<td class="text-end ${cor} text-nowrap" style="font-size: 0.73rem; padding: 6px 4px; ${padRight}">${fmtSemSimbolo(tot)}</td>`;
-                }).join('')}
+                <td class="text-nowrap px-1" style="${stickyHeaderStyle}">TOTAL (R$)</td>
+                ${totaisPorMes.map(tot => `<td class="text-end ${tot >= 0 ? 'text-primary' : 'text-danger'} text-nowrap px-1" style="font-size: 0.73rem;">${fmtSemSimbolo(tot)}</td>`).join('')}
             </tr>
         `;
     }
