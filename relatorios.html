@@ -133,6 +133,14 @@
                         🌊 Fluxo de Caixa (Previsto x Realizado)
                     </button>
                 </li>
+
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link fw-bold" id="tab-evolucao-btn" data-bs-toggle="tab"
+                        data-bs-target="#pane-evolucao" type="button" role="tab">
+                        📈 Evolução Patrimonial
+                    </button>
+                </li>
+
             </ul>
 
             <div class="tab-content" id="conteudoAbasRelatorios">
@@ -400,6 +408,71 @@
                     </div>
                 </div>
 
+                <!-- ABA 3: EVOLUÇÃO PATRIMONIAL (SALDO MÊS A MÊS) -->
+                <div class="tab-pane fade" id="pane-evolucao" role="tabpanel">
+                    <div class="card border-0 shadow-sm p-3 bg-white mb-4 no-print">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                            <!-- Seleção de Janela / Período -->
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <div class="btn-group btn-group-sm" role="group" aria-label="Janela de tempo">
+                                    <input type="radio" class="btn-check" name="evModoPeriodo" id="evModoAno"
+                                        value="ANO" checked>
+                                    <label class="btn btn-outline-primary" for="evModoAno">📅 Ano (Jan–Dez)</label>
+
+                                    <input type="radio" class="btn-check" name="evModoPeriodo" id="evModo6M" value="6M">
+                                    <label class="btn btn-outline-primary" for="evModo6M">Últimos 6 meses</label>
+
+                                    <input type="radio" class="btn-check" name="evModoPeriodo" id="evModo12M"
+                                        value="12M">
+                                    <label class="btn btn-outline-primary" for="evModo12M">Últimos 12 meses</label>
+
+                                    <input type="radio" class="btn-check" name="evModoPeriodo" id="evModoMax"
+                                        value="MAX">
+                                    <label class="btn btn-outline-primary" for="evModoMax">Máximo</label>
+                                </div>
+
+                                <select id="evSelectAno" class="form-select form-select-sm"
+                                    style="width: auto; min-width: 95px;">
+                                    <!-- Preenchido via JS com o ano atual e anteriores -->
+                                </select>
+                            </div>
+
+                            <!-- Interruptor Geral vs Liquidez -->
+                            <div class="form-check form-switch m-0 d-flex align-items-center gap-2"
+                                title="Alternar entre Saldo Geral (todas as contas) e Saldo Liquidez (Corrente, Poupança, Investimentos e Dinheiro)">
+                                <input class="form-check-input" type="checkbox" role="switch" id="evSwitchLiquidez"
+                                    style="cursor: pointer;">
+                                <label class="form-check-label small fw-bold text-secondary" for="evSwitchLiquidez"
+                                    style="cursor: pointer;">
+                                    💧 Apenas Liquidez
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card do Gráfico -->
+                    <div class="card shadow-sm border-0 mb-5">
+                        <div
+                            class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <div>
+                                <h6 id="evTituloGrafico" class="fw-bold text-dark mb-0">📈 Evolução do Saldo Geral</h6>
+                                <small id="evSubtituloGrafico" class="text-muted">Fechamento mensal consolidado de todas
+                                    as contas</small>
+                            </div>
+                            <span id="evBadgeVariacaoTotal" class="badge bg-light text-dark border px-3 py-2"
+                                style="font-size: 0.8rem;">
+                                Variação no período: R$ 0,00
+                            </span>
+                        </div>
+                        <div class="card-body">
+                            <div style="position: relative; height: 340px; width: 100%;">
+                                <canvas id="graficoEvolucaoPatrimonial"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+
             </div>
 
         </div>
@@ -407,6 +480,7 @@
 
     <script src="bootstrap.bundle.min.js"></script>
     <script src="config.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
     <script src="relatorios.js"></script>
 </body>
 
