@@ -169,7 +169,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const nome = document.getElementById('nomeConta').value.trim();
         const tipoConta = document.getElementById('tipoConta').value;
-        const saldoInicial = parseFloat(inputSaldoInicial.value) || 0;
+        const saldoInicial = parseFloat(document.getElementById('saldoInicial').value) || 0;
+        const dataSaldoInicialStr = document.getElementById('dataSaldoInicial')?.value || null;
         const alerta = document.getElementById('mensagemAlerta');
 
         alerta.classList.add('d-none');
@@ -179,7 +180,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const payload = idEmEdicao
             ? { nome, tipoConta }
-            : { nome, tipoConta, saldoInicial, dataSaldoInicial, javaMoeda: { id: 1 } };
+            : { nome, tipoConta, saldoInicial, dataSaldoInicial: dataSaldoInicialStr, javaMoeda: { id: 1 } };
+
 
         try {
             const response = await fetch(url, {
