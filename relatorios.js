@@ -265,6 +265,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let todosLancamentosCache = [];
     let todasMovimentacoesCache = [];
     let fluxoJaInicializado = false;
+    let promessaCargaUnicaFluxo = null;
     const periodosFluxoExpandidos = new Set();
 
     function extrairDataISO(dataBruta) {
@@ -279,21 +280,26 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('fcDataInicio').value = primeiroDia;
     document.getElementById('fcDataFim').value = ultimoDia;
 
-    document.getElementById('tab-fluxo-btn')?.addEventListener('click', () => {
-        if (!fluxoJaInicializado) {
+    function obterCargaUnicaFluxo() {
+        if (!promessaCargaUnicaFluxo) {
             fluxoJaInicializado = true;
-            carregarDadosFluxoCaixa();
+            promessaCargaUnicaFluxo = carregarDadosFluxoCaixa().finally(() => {
+                if (document.getElementById('pane-evolucao')?.classList.contains('active')) {
+                    popularAnosEvolucao(true);
+                    renderizarEvolucaoPatrimonial();
+                }
+            });
         }
+        return promessaCargaUnicaFluxo;
+    }
+
+    document.getElementById('tab-fluxo-btn')?.addEventListener('click', obterCargaUnicaFluxo);
+    setTimeout(obterCargaUnicaFluxo, 250);
+
+    document.getElementById('btnGerarFluxo')?.addEventListener('click', () => {
+        promessaCargaUnicaFluxo = carregarDadosFluxoCaixa();
     });
 
-    setTimeout(() => {
-        if (!fluxoJaInicializado) {
-            fluxoJaInicializado = true;
-            carregarDadosFluxoCaixa();
-        }
-    }, 300);
-
-    document.getElementById('btnGerarFluxo')?.addEventListener('click', carregarDadosFluxoCaixa);
     document.getElementById('fcCheckAnalitico')?.addEventListener('change', () => {
         periodosFluxoExpandidos.clear();
         renderizarFluxoCaixa();
@@ -357,7 +363,6 @@ document.addEventListener('DOMContentLoaded', () => {
             exibirAlerta('Falha de comunicação ao gerar Fluxo de Caixa.', 'danger');
         }
     }
-
     function renderizarFluxoCaixa() {
         const contaId = document.getElementById('fcConta').value;
         const dataInicio = document.getElementById('fcDataInicio').value;
@@ -375,7 +380,6 @@ document.addEventListener('DOMContentLoaded', () => {
             return true;
         });
 
-        // Calcula Saldo Inicial exato na Data Inicial somando o histórico real do extrato antes da dataInicio
         let saldoAnterior = 0;
         contasFiltradas.forEach(conta => {
             const movsDaConta = todasMovimentacoesCache
@@ -393,7 +397,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
             }
         });
-        // Filtra lançamentos dentro do período e regime escolhidos
+
         const movsPeriodo = lancDaConta.filter(l => {
             if (regime === 'REALIZADO' && !l.pago) return false;
             if (regime === 'ABERTO' && l.pago) return false;
@@ -404,7 +408,6 @@ document.addEventListener('DOMContentLoaded', () => {
             return true;
         });
 
-        // Inclui Transferências entre contas (apenas quando uma conta específica estiver filtrada)
         if (regime !== 'ABERTO' && contaId !== 'TODAS') {
             todasMovimentacoesCache.forEach(m => {
                 if (!m.conta || String(m.conta.id) !== String(contaId)) return;
@@ -432,7 +435,6 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
-        // Agrupa por Dia (YYYY-MM-DD) ou Mês (YYYY-MM)
         const mapa = new Map();
         movsPeriodo.forEach(l => {
             const dtRef = (l.pago && l.dataPagamento) ? l.dataPagamento : l.dataVencimento;
@@ -454,7 +456,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const tbody = document.getElementById('tabelaFluxoCaixa');
         tbody.innerHTML = '';
 
-        // Linha de Saldo Anterior
         const trInicial = document.createElement('tr');
         trInicial.className = 'table-secondary fw-bold';
         trInicial.innerHTML = `
@@ -549,12 +550,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         return new Date(chave).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
     }
-
     // =========================================================================
     // MÓDULO 3: EVOLUÇÃO PATRIMONIAL (SALDO MÊS A MÊS)
     // =========================================================================
     let chartEvolucaoPatrimonial = null;
-    let promessaCarregamentoEvolucao = null;
 
     function normalizarTextoRel(texto) {
         return (texto || '')
@@ -566,19 +565,10 @@ document.addEventListener('DOMContentLoaded', () => {
             .trim();
     }
 
-    async function garantirDadosCarregadosParaEvolucao() {
-        if (contasSistema.length > 0) return;
-        if (!promessaCarregamentoEvolucao) {
-            fluxoJaInicializado = true;
-            promessaCarregamentoEvolucao = carregarDadosFluxoCaixa();
-        }
-        await promessaCarregamentoEvolucao;
-    }
-
     document.getElementById('tab-evolucao-btn')?.addEventListener('click', async () => {
-        popularAnosEvolucao(); // Preenche imediatamente pelo menos o ano atual
-        await garantirDadosCarregadosParaEvolucao();
-        popularAnosEvolucao(true); // Atualiza com anos anteriores encontrados no histórico
+        popularAnosEvolucao();
+        await obterCargaUnicaFluxo();
+        popularAnosEvolucao(true);
         renderizarEvolucaoPatrimonial();
     });
 
@@ -645,20 +635,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         let saldoTotal = 0;
         contasAlvo.forEach(conta => {
-            const movs = todasMovimentacoesCache.filter(m => m.conta && String(m.conta.id) === String(conta.id));
-
-            if (movs.length > 0) {
-                movs.forEach(m => {
-                    const dtISO = extrairDataISO(m.dataHora || m.dataMovimentacao || m.data);
-                    if (dtISO && dtISO <= ultimoDiaMes) {
-                        const tipo = (m.tipoMovimentacao || m.tipo || 'SAIDA').toString().toUpperCase();
-                        const isEntrada = tipo === 'ENTRADA' || tipo === 'RECEITA';
-                        saldoTotal += isEntrada ? Number(m.valor || 0) : -Number(m.valor || 0);
-                    }
-                });
-            } else {
-                saldoTotal += Number(conta.saldoAtual || 0);
-            }
+            saldoTotal += calcularSaldoContaAteData(conta, ultimoDiaMes);
         });
 
         return saldoTotal;
@@ -820,12 +797,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         renderizarTabelaMatrizContasMensal(chavesMeses, labels, apenasLiquidez);
         renderizarPosicaoDataEspecifica();
-
     }
-
-    // =========================================================================
-    // POSIÇÃO EM DATA ESPECÍFICA + MATRIZ MÊS A MÊS POR CONTA
-    // =========================================================================
     function calcularSaldoContaAteData(conta, dataLimiteISO) {
         const movs = todasMovimentacoesCache.filter(m => m.conta && String(m.conta.id) === String(conta.id));
         if (movs.length === 0) return Number(conta.saldoAtual || 0);
@@ -906,6 +878,7 @@ document.addEventListener('DOMContentLoaded', () => {
             tbody.appendChild(tr);
         });
     }
+
     function renderizarTabelaMatrizContasMensal(chavesMeses, labelsMeses, apenasLiquidez) {
         const thead = document.getElementById('theadMatrizContasMensal');
         const tbody = document.getElementById('tbodyMatrizContasMensal');
@@ -917,10 +890,12 @@ document.addEventListener('DOMContentLoaded', () => {
             .filter(c => !apenasLiquidez || tiposLiquidez.includes(normalizarTextoRel(c.tipoConta)))
             .sort((a, b) => a.nome.localeCompare(b.nome));
 
+        const stickyStyle = 'position: sticky; left: 0; z-index: 2; background-color: #f8f9fa; min-width: 175px;';
+
         thead.innerHTML = `
             <tr>
-                <th class="text-nowrap" style="min-width: 170px;">Conta Bancária</th>
-                ${labelsMeses.map(lbl => `<th class="text-end text-nowrap">${lbl}</th>`).join('')}
+                <th class="text-nowrap" style="${stickyStyle}">Conta Bancária</th>
+                ${labelsMeses.map(lbl => `<th class="text-end text-nowrap px-3">${lbl}</th>`).join('')}
             </tr>
         `;
 
@@ -932,12 +907,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 const saldo = calcularSaldoContaAteData(conta, `${ym}-31`);
                 totaisPorMes[idx] += saldo;
                 const cor = saldo < 0 ? 'text-danger' : 'text-dark';
-                return `<td class="text-end small ${cor} text-nowrap">${formatarMoeda(saldo)}</td>`;
+                return `<td class="text-end small ${cor} text-nowrap px-3">${formatarMoeda(saldo)}</td>`;
             }).join('');
 
             const tr = document.createElement('tr');
             tr.innerHTML = `
-                <td class="fw-semibold text-dark text-nowrap">🏦 ${conta.nome}</td>
+                <td class="fw-semibold text-dark text-nowrap" style="position: sticky; left: 0; z-index: 1; background-color: #ffffff;">🏦 ${conta.nome}</td>
                 ${celulas}
             `;
             tbody.appendChild(tr);
@@ -945,11 +920,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         tfoot.innerHTML = `
             <tr>
-                <td class="text-nowrap">TOTAL CONSOLIDADO</td>
-                ${totaisPorMes.map(tot => `<td class="text-end ${tot >= 0 ? 'text-primary' : 'text-danger'} text-nowrap">${formatarMoeda(tot)}</td>`).join('')}
+                <td class="text-nowrap" style="${stickyStyle}">TOTAL CONSOLIDADO</td>
+                ${totaisPorMes.map(tot => `<td class="text-end ${tot >= 0 ? 'text-primary' : 'text-danger'} text-nowrap px-3">${formatarMoeda(tot)}</td>`).join('')}
             </tr>
         `;
     }
-
-
 });

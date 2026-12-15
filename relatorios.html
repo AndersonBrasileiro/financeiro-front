@@ -525,16 +525,16 @@
                     </div>
 
                     <!-- TABELA MATRIZ: SALDO MÊS A MÊS POR CONTA -->
-                    <div class="card shadow-sm border-0 mb-5">
+                    <div class="card shadow-sm border-0 mb-5" style="min-width: 0;">
                         <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
                             <div>
                                 <h6 class="fw-bold text-dark mb-0">🏦 Detalhamento Mensal por Conta</h6>
-                                <small class="text-muted">Acompanha os mesmos filtros de período e liquidez do gráfico
-                                    acima</small>
+                                <small class="text-muted">Role horizontalmente para ver todos os meses do
+                                    período</small>
                             </div>
                         </div>
                         <div class="card-body p-0">
-                            <div class="table-responsive">
+                            <div class="table-responsive" style="overflow-x: auto; width: 100%;">
                                 <table class="table table-sm table-bordered table-hover align-middle mb-0">
                                     <thead id="theadMatrizContasMensal" class="table-light small text-muted"></thead>
                                     <tbody id="tbodyMatrizContasMensal"></tbody>
@@ -543,6 +543,7 @@
                             </div>
                         </div>
                     </div>
+
 
                 </div>
 
