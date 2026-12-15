@@ -373,14 +373,14 @@ function renderizarGraficoEvolucaoMensal(lancamentos) {
             labels: labelsMeses,
             datasets: [
                 {
-                    label: 'Receitas (Baixadas)',
+                    label: 'Recebidos',
                     data: receitasBaixadas,
                     backgroundColor: 'rgba(25, 135, 84, 0.88)',
                     stack: 'receitas',
                     borderRadius: { bottomLeft: 6, bottomRight: 6 }
                 },
                 {
-                    label: 'Receitas (Em Aberto)',
+                    label: 'A Receber',
                     data: receitasAbertas,
                     backgroundColor: 'rgba(25, 135, 84, 0.22)',
                     borderColor: 'rgba(25, 135, 84, 0.65)',
@@ -389,14 +389,14 @@ function renderizarGraficoEvolucaoMensal(lancamentos) {
                     borderRadius: { topLeft: 6, topRight: 6 }
                 },
                 {
-                    label: 'Despesas (Baixadas)',
+                    label: 'Pagos',
                     data: despesasBaixadas,
                     backgroundColor: 'rgba(220, 53, 69, 0.88)',
                     stack: 'despesas',
                     borderRadius: { bottomLeft: 6, bottomRight: 6 }
                 },
                 {
-                    label: 'Despesas (Em Aberto)',
+                    label: 'A Pagar',
                     data: despesasAbertas,
                     backgroundColor: 'rgba(220, 53, 69, 0.22)',
                     borderColor: 'rgba(220, 53, 69, 0.65)',
