@@ -897,7 +897,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         thead.innerHTML = `
             <tr>
-                <th class="text-nowrap px-1" style="${stickyHeaderStyle}">Conta (R$)</th>
+                <th class="text-nowrap px-1" style="${stickyHeaderStyle}">🏦 Conta</th>
                 ${labelsMeses.map(lbl => `<th class="text-end text-nowrap px-1" style="font-size: 0.72rem;">${lbl}</th>`).join('')}
             </tr>
         `;
