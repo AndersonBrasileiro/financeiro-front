@@ -879,7 +879,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-        function renderizarTabelaMatrizContasMensal(chavesMeses, labelsMeses, apenasLiquidez) {
+    function renderizarTabelaMatrizContasMensal(chavesMeses, labelsMeses, apenasLiquidez) {
         const thead = document.getElementById('theadMatrizContasMensal');
         const tbody = document.getElementById('tbodyMatrizContasMensal');
         const tfoot = document.getElementById('tfootMatrizContasMensal');
@@ -890,12 +890,13 @@ document.addEventListener('DOMContentLoaded', () => {
             .filter(c => !apenasLiquidez || tiposLiquidez.includes(normalizarTextoRel(c.tipoConta)))
             .sort((a, b) => a.nome.localeCompare(b.nome));
 
-        const stickyStyle = 'position: sticky; left: 0; z-index: 2; background-color: #f8f9fa; min-width: 135px; font-size: 0.78rem;';
+        const stickyHeaderStyle = 'position: sticky; left: 0; z-index: 2; background-color: #f8f9fa; min-width: 105px; max-width: 115px; font-size: 0.74rem;';
+        const stickyCellStyle = 'position: sticky; left: 0; z-index: 1; background-color: #ffffff; min-width: 105px; max-width: 115px; overflow: hidden; text-overflow: ellipsis; font-size: 0.74rem;';
 
         thead.innerHTML = `
             <tr>
-                <th class="text-nowrap px-2" style="${stickyStyle}">Conta Bancária</th>
-                ${labelsMeses.map(lbl => `<th class="text-end text-nowrap px-1" style="font-size: 0.75rem;">${lbl}</th>`).join('')}
+                <th class="text-nowrap px-1" style="${stickyHeaderStyle}">Conta</th>
+                ${labelsMeses.map(lbl => `<th class="text-end text-nowrap px-1" style="font-size: 0.72rem;">${lbl}</th>`).join('')}
             </tr>
         `;
 
@@ -907,12 +908,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 const saldo = calcularSaldoContaAteData(conta, `${ym}-31`);
                 totaisPorMes[idx] += saldo;
                 const cor = saldo < 0 ? 'text-danger' : 'text-dark';
-                return `<td class="text-end ${cor} text-nowrap px-1" style="font-size: 0.76rem;">${formatarMoeda(saldo)}</td>`;
+                return `<td class="text-end ${cor} text-nowrap px-1" style="font-size: 0.73rem;">${formatarMoeda(saldo)}</td>`;
             }).join('');
 
             const tr = document.createElement('tr');
             tr.innerHTML = `
-                <td class="fw-semibold text-dark text-nowrap px-2" style="position: sticky; left: 0; z-index: 1; background-color: #ffffff; font-size: 0.78rem;">🏦 ${conta.nome}</td>
+                <td class="fw-semibold text-dark text-nowrap px-1" title="${conta.nome}" style="${stickyCellStyle}">🏦 ${conta.nome}</td>
                 ${celulas}
             `;
             tbody.appendChild(tr);
@@ -920,10 +921,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
         tfoot.innerHTML = `
             <tr>
-                <td class="text-nowrap px-2" style="${stickyStyle}">TOTAL</td>
-                ${totaisPorMes.map(tot => `<td class="text-end ${tot >= 0 ? 'text-primary' : 'text-danger'} text-nowrap px-1" style="font-size: 0.76rem;">${formatarMoeda(tot)}</td>`).join('')}
+                <td class="text-nowrap px-1" style="${stickyHeaderStyle}">TOTAL</td>
+                ${totaisPorMes.map(tot => `<td class="text-end ${tot >= 0 ? 'text-primary' : 'text-danger'} text-nowrap px-1" style="font-size: 0.73rem;">${formatarMoeda(tot)}</td>`).join('')}
             </tr>
         `;
     }
+
 
 });
