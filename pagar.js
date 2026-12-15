@@ -16,6 +16,25 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     definirDataVencimentoHoje();
 
+    function definirFiltroMesAtual() {
+        const inputInicio = document.getElementById('filtroDataInicio');
+        const inputFim = document.getElementById('filtroDataFim');
+        if (!inputInicio || !inputFim) return;
+
+        const agora = new Date();
+        const ano = agora.getFullYear();
+        const mes = agora.getMonth(); // 0 a 11
+
+        const primeiroDia = `${ano}-${String(mes + 1).padStart(2, '0')}-01`;
+        const ultimoDiaNum = new Date(ano, mes + 1, 0).getDate();
+        const ultimoDia = `${ano}-${String(mes + 1).padStart(2, '0')}-${String(ultimoDiaNum).padStart(2, '0')}`;
+
+        inputInicio.value = primeiroDia;
+        inputFim.value = ultimoDia;
+    }
+    definirFiltroMesAtual();
+
+
 
     // Inicializa a tela
     carregarDropdownContas();
