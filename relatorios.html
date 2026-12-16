@@ -163,9 +163,9 @@
                                 <label for="relRegime" class="form-label small fw-bold text-secondary mb-1">Considerar
                                     Títulos</label>
                                 <select id="relRegime" class="form-select form-select-sm">
-                                    <option value="REALIZADO" selected>Apenas Realizados (Pagos/Recebidos)</option>
-                                    <option value="ABERTO">Apenas Em Aberto (Previstos)</option>
-                                    <option value="TODOS">Todos (Realizados + Previstos)</option>
+                                    <option value="REALIZADO" selected>Realizados</option>
+                                    <option value="ABERTO">Apenas Em Aberto</option>
+                                    <option value="TODOS">Todos</option>
                                 </select>
                             </div>
                             <div class="col-md-2 col-12 d-grid">
@@ -183,12 +183,11 @@
                                 <div class="btn-group btn-group-sm" role="group">
                                     <input type="radio" class="btn-check" name="tipoQuebra" id="quebraCentro"
                                         value="CENTRO" checked>
-                                    <label class="btn btn-outline-primary" for="quebraCentro">🏢 Centro de Custo /
-                                        Receita</label>
+                                    <label class="btn btn-outline-primary" for="quebraCentro">🏢 Centro de Custo</label>
 
                                     <input type="radio" class="btn-check" name="tipoQuebra" id="quebraConta"
                                         value="CONTA">
-                                    <label class="btn btn-outline-primary" for="quebraConta">🏦 Conta Bancária</label>
+                                    <label class="btn btn-outline-primary" for="quebraConta">🏦 Conta</label>
 
                                     <input type="radio" class="btn-check" name="tipoQuebra" id="quebraCategoria"
                                         value="CATEGORIA">
@@ -327,8 +326,8 @@
                                     Títulos</label>
                                 <select id="fcRegime" class="form-select form-select-sm">
                                     <option value="TODOS" selected>Realizado + Previsto (Projeção)</option>
-                                    <option value="REALIZADO">Apenas Realizado (Caixa)</option>
-                                    <option value="ABERTO">Apenas Previsto (Em Aberto)</option>
+                                    <option value="REALIZADO">Realizado (Caixa)</option>
+                                    <option value="ABERTO">Previsto (Em Aberto)</option>
                                 </select>
                             </div>
                             <div class="col-md-2 col-12 d-grid">
@@ -417,7 +416,7 @@
                                 <div class="btn-group btn-group-sm" role="group" aria-label="Janela de tempo">
                                     <input type="radio" class="btn-check" name="evModoPeriodo" id="evModoAno"
                                         value="ANO" checked>
-                                    <label class="btn btn-outline-primary" for="evModoAno">📅 Ano (Jan–Dez)</label>
+                                    <label class="btn btn-outline-primary" for="evModoAno">📅 Jan–Dez</label>
 
                                     <input type="radio" class="btn-check" name="evModoPeriodo" id="evModo6M" value="6M">
                                     <label class="btn btn-outline-primary" for="evModo6M">6 meses</label>
