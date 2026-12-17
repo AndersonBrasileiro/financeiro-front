@@ -3,8 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Controle Financeiro - Login</title>
-    <!-- Bootstrap 5 CSS para Design Responsivo Dinâmico -->
+    <title>Saldus — Login</title>
     <link href="bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
@@ -12,9 +11,11 @@
 
     <div class="card shadow p-4" style="max-width: 400px; width: 100%;">
         <div class="text-center mb-4">
-            <h2 class="text-primary fw-bold">Finanças API</h2>
-            <p class="text-muted">Acesse sua conta para gerenciar saldos</p>
+            <h2 class="text-primary fw-bold mb-1">Saldus</h2>
+            <p class="text-muted small mb-0">Gestão financeira inteligente e descomplicada</p>
         </div>
+
+        <div id="mensagemSucesso" class="alert alert-success small d-none" role="alert"></div>
 
         <!-- Formulário de Autenticação -->
         <form id="formLogin">
@@ -22,24 +23,80 @@
                 <label for="email" class="form-label">E-mail</label>
                 <input type="email" id="email" class="form-control" placeholder="seu@email.com" required>
             </div>
-            <div class="mb-3">
-                <label for="senha" class="form-label">Senha</label>
+            <div class="mb-2">
+                <div class="d-flex justify-content-between align-items-center">
+                    <label for="senha" class="form-label mb-1">Senha</label>
+                    <a href="#" id="linkEsqueciSenha" class="small text-decoration-none">Esqueci minha senha?</a>
+                </div>
                 <input type="password" id="senha" class="form-control" placeholder="••••••••" required>
             </div>
-            
-            <!-- Mensagem de erro dinâmica capturada do GlobalExceptionHandler -->
-            <div id="mensagemErro" class="alert alert-danger d-none" role="alert"></div>
 
-            <button type="submit" class="btn btn-primary w-100 fw-bold py-2 mt-2">Entrar no Sistema</button>
+            <div id="mensagemErro" class="alert alert-danger small d-none mt-3" role="alert"></div>
+
+            <button type="submit" class="btn btn-primary w-100 fw-bold py-2 mt-3">Entrar no Saldus</button>
         </form>
 
         <div class="text-center mt-3">
-            <p class="small text-muted">Não tem uma conta? <a href="registrar.html" class="text-decoration-none">Cadastre-se aqui</a></p>
+            <p class="small text-muted mb-0">Não tem uma conta? <a href="registrar.html" class="text-decoration-none fw-semibold">Cadastre-se aqui</a></p>
         </div>
     </div>
-    <!-- Configuração Global da API (Obrigatório vir primeiro) -->
+
+    <!-- Modal: Solicitar Recuperação de Senha -->
+    <div class="modal fade" id="modalEsqueciSenha" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Recuperar Senha</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <form id="formEsqueciSenha">
+                    <div class="modal-body">
+                        <p class="small text-muted">Informe o e-mail cadastrado na sua conta <strong>Saldus</strong>. Enviaremos um link válido por 30 minutos para você criar uma nova senha.</p>
+                        <div class="mb-2">
+                            <label for="emailRecuperacao" class="form-label">E-mail cadastrado</label>
+                            <input type="email" id="emailRecuperacao" class="form-control" placeholder="seu@email.com" required>
+                        </div>
+                        <div id="alertaRecuperacao" class="alert small d-none mt-2 mb-0"></div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" id="btnEnviarRecuperacao" class="btn btn-primary btn-sm fw-bold">Enviar Link de Recuperação</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Definir Nova Senha (aberto automaticamente quando ?token=... está na URL) -->
+    <div class="modal fade" id="modalRedefinirSenha" tabindex="-1" data-bs-backdrop="static" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Criar Nova Senha</h5>
+                </div>
+                <form id="formRedefinirSenha">
+                    <div class="modal-body">
+                        <p class="small text-muted">Digite sua nova senha de acesso ao <strong>Saldus</strong> (mínimo de 6 caracteres).</p>
+                        <div class="mb-3">
+                            <label for="novaSenha" class="form-label">Nova Senha</label>
+                            <input type="password" id="novaSenha" class="form-control" minlength="6" placeholder="••••••••" required>
+                        </div>
+                        <div class="mb-2">
+                            <label for="confirmarNovaSenha" class="form-label">Confirmar Nova Senha</label>
+                            <input type="password" id="confirmarNovaSenha" class="form-control" minlength="6" placeholder="••••••••" required>
+                        </div>
+                        <div id="alertaRedefinir" class="alert small d-none mt-2 mb-0"></div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="submit" id="btnSalvarNovaSenha" class="btn btn-success btn-sm fw-bold">Salvar Nova Senha</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="bootstrap.bundle.min.js"></script>
     <script src="config.js"></script>
-    <!-- Script de Integração com o Backend -->
     <script src="login.js"></script>
 </body>
 </html>
