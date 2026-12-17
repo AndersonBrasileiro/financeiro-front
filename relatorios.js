@@ -408,13 +408,16 @@ document.addEventListener('DOMContentLoaded', () => {
             return true;
         });
 
-        if (regime !== 'ABERTO' && contaId !== 'TODAS') {
+        if (regime !== 'ABERTO') {
             todasMovimentacoesCache.forEach(m => {
-                if (!m.conta || String(m.conta.id) !== String(contaId)) return;
+                if (contaId !== 'TODAS' && (!m.conta || String(m.conta.id) !== String(contaId))) return;
 
                 const desc = m.historico || m.descricao || '';
-                const isTransferencia = !m.lancamento && desc.toLowerCase().includes('transfer');
-                if (!isTransferencia) return;
+                const descLower = desc.toLowerCase();
+                const isTransferencia = !m.lancamento && descLower.includes('transfer') && contaId !== 'TODAS';
+                const isSaldoInicial = !m.lancamento && descLower.includes('saldo inicial');
+
+                if (!isTransferencia && !isSaldoInicial) return;
 
                 const dtMov = extrairDataISO(m.dataHora || m.dataMovimentacao || m.data);
                 if (dataInicio && dtMov < dataInicio) return;
